@@ -1,7 +1,7 @@
 // node --test: what a viewer tab is given when it opens, and where it goes, without Herdr.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { handoffFile, handoffId, handoffText, handoffFrom, tabProps, viewerTabOf, tabName, placeAfter, newTabOf, ownTab, unplacedNotice } from "./viewer-tab.js";
+import { handoffFile, handoffId, handoffText, handoffFrom, tabProps, viewerTabOf, tabName, placeAfter, newTabOf, ownTab, unplacedNotice, placeTab } from "./viewer-tab.js";
 import { translator } from "../i18n/i18n.js";
 import { machineOf } from "./machine.js";
 
@@ -142,4 +142,19 @@ test("a missing or broken handoff is ignored", () => {
   assert.equal(handoffFrom(noFile, { id: "a1", now: NOW }), null);
   const relative = JSON.stringify({ id: "a1", at: NOW / 1000, file: "notes/plan.md", edit: EDIT });
   assert.equal(handoffFrom(relative, { id: "a1", now: NOW }), null);
+});
+
+test("placeTab says whether the new tab was moved and shown, refused, or never listed", async () => {
+  const before = [{ id: "s1", tabs: [{ id: "t1", index: 1 }] }];
+  const after = [{ id: "s1", tabs: [{ id: "t1", index: 1 }, { id: "t9", index: 2 }] }];
+  const place = { space: "s1", index: 2 };
+  const ran = [];
+  const ok = { spaces: () => after, run: (command, args) => ran.push([command, args]), sleep: async () => {} };
+  assert.equal(await placeTab(ok, { before, place }), "placed");
+  assert.deepEqual(ran, [["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }]]);
+  for (const refused of ["tab.move", "tab.select"]) {
+    const run = (command) => { if (command === refused) throw new Error("refused"); };
+    assert.equal(await placeTab({ ...ok, run }, { before, place }), "refused");
+  }
+  assert.equal(await placeTab({ ...ok, spaces: () => before }, { before, place }), "missing");
 });

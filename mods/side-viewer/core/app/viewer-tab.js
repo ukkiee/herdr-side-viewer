@@ -94,8 +94,37 @@ export function ownTab(focus, panes) {
   return (panes ?? []).some((p) => p.tab === tab && p.mod === "side-viewer") ? tab : null;
 }
 
+// How long a new viewer tab is looked for in spaces(), and how often.
+const PLACE_WAIT_MS = 3000;
+const PLACE_STEP_MS = 50;
+
+// Moving the new tab after the viewer's tab and showing it. tab.new returns nothing and puts the
+// tab where Herdr puts new tabs, so the tab is found by comparing the space's tabs (newTabOf);
+// spaces() may lag the command, so it is asked again for a while. Resolves "placed" once
+// tab.move and tab.select both ran, "refused" when Herdr refused either, and "missing" when
+// spaces() never listed the tab.
+//   host: Herdr's spaces and run, and a sleep(ms); before: spaces() before tab.new;
+//   place: placeAfter's
+export async function placeTab({ spaces, run, sleep }, { before, place }) {
+  for (let waited = 0; waited <= PLACE_WAIT_MS; waited += PLACE_STEP_MS) {
+    const id = newTabOf(before, spaces(), place.space);
+    if (id) {
+      try {
+        run("tab.move", { id, index: place.index });
+        run("tab.select", { id });
+      } catch {
+        return "refused";
+      }
+      return "placed";
+    }
+    await sleep(PLACE_STEP_MS);
+  }
+  return "missing";
+}
+
 // The notify() that says the new tab of `file` was made but could not be moved after this
-// viewer's tab and shown, because spaces() never listed it. Worded by tr (i18n.js).
+// viewer's tab and shown: spaces() never listed it, or Herdr refused to move or show it.
+// Worded by tr (i18n.js).
 export function unplacedNotice(file, tr) {
   const words = wordsOf(tr);
   return {

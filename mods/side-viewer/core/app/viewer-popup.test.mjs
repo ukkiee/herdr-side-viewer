@@ -2,7 +2,7 @@
 // without Herdr.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { popupProps, popupOf, popupOverlay, besideSplit, featuresOf, popupToClose } from "./viewer-popup.js";
+import { popupProps, popupOf, popupOverlay, besideSplit, featuresOf, popupToClose, popupExits } from "./viewer-popup.js";
 import { tabProps } from "./viewer-tab.js";
 import { pickedSplit } from "./path-picker.js";
 
@@ -78,4 +78,97 @@ test("a popup closes nothing when shared state holds its own id, as on a start a
 
 test("a popup ignores a shared value that is no overlay id", () => {
   for (const shown of ["", 4, {}, ["o4"], { id: "o4" }, true]) assert.equal(popupToClose({ shown, own: "o7" }), null, JSON.stringify(shown));
+});
+
+// A Herdr stand-in for a popup's ways out: spaces() lists the new tab once tab.new ran and it
+// was asked for `lag` more times; `refuse` names commands that throw.
+function exitsHost({ lag = 0, refuse = [], never = false } = {}) {
+  const events = [];
+  let made = false;
+  let asked = 0;
+  const host = {
+    events,
+    spaces: () => {
+      const tabs = [{ id: "t1", index: 1 }, { id: "t2", index: 2 }];
+      if (made && !never && asked++ >= lag) tabs.push({ id: "t9", index: 3 });
+      return [{ id: "s1", tabs }];
+    },
+    focused: () => ({ space: "s1", tab: "t1" }),
+    panes: () => [{ pane: "p1", tab: "t1" }],
+    run: (command, args) => {
+      if (refuse.includes(command)) throw new Error(`${command} refused`);
+      if (command === "tab.new") made = true;
+      events.push([command, args]);
+    },
+    notify: (notice) => events.push(["notify", notice.title]),
+    close: () => events.push(["close"]),
+    words: () => (key) => key,
+  };
+  return host;
+}
+const names = (host) => host.events.map(([name]) => name);
+const instantly = async () => {};
+
+test("a popup's new tab closes the popup only once the tab is moved right after this tab and shown", async () => {
+  const host = exitsHost({ lag: 2 });
+  const placing = popupExits(host).toTab(FILE, "s1");
+  assert.equal(names(host).join(), "tab.new");
+  assert.equal(host.events[0][1].focus, false);
+  await placing(instantly);
+  assert.deepEqual(host.events.slice(1), [["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }], ["close"]]);
+});
+
+for (const refused of ["tab.move", "tab.select"]) {
+  test(`a ${refused} Herdr refuses keeps the popup open and says the tab is not shown`, async () => {
+    const host = exitsHost({ refuse: [refused] });
+    await popupExits(host).toTab(FILE, "s1")(instantly);
+    assert.ok(!names(host).includes("close"), names(host).join());
+    assert.equal(names(host).at(-1), "notify");
+    assert.equal(host.events.at(-1)[1], "alerts.unplacedTitle");
+  });
+}
+
+test("a new tab spaces() never lists keeps the popup open and says so", async () => {
+  const host = exitsHost({ never: true });
+  let waits = 0;
+  await popupExits(host).toTab(FILE, "s1")(async () => { waits++; });
+  assert.ok(waits > 0);
+  assert.deepEqual(names(host), ["tab.new", "notify"]);
+});
+
+test("while the new tab is being placed, another new tab, keep beside, × and Esc do nothing", async () => {
+  const host = exitsHost();
+  const exits = popupExits(host);
+  const placing = exits.toTab(FILE, "s1");
+  assert.equal(exits.toTab(FILE, "s1"), null);
+  exits.keepBeside({ file: FILE, space: "s1", conversation: "p1" }, FILE);
+  exits.close();
+  assert.deepEqual(names(host), ["tab.new"]);
+  await placing(instantly);
+  assert.deepEqual(names(host), ["tab.new", "tab.move", "tab.select", "close"]);
+});
+
+test("after a placing that failed, the popup's ways out work again", async () => {
+  const host = exitsHost({ never: true });
+  const exits = popupExits(host);
+  await exits.toTab(FILE, "s1")(instantly);
+  exits.close();
+  assert.deepEqual(names(host), ["tab.new", "notify", "close"]);
+});
+
+test("a tab.new Herdr refuses keeps the popup open with Herdr's words, and places nothing", () => {
+  const host = exitsHost({ refuse: ["tab.new"] });
+  const exits = popupExits(host);
+  assert.equal(exits.toTab(FILE, "s1"), null);
+  exits.close();
+  assert.deepEqual(names(host), ["notify", "close"]);
+});
+
+test("keep beside splits the conversation, then closes the popup; with no conversation pane it stays and says so", () => {
+  const host = exitsHost();
+  popupExits(host).keepBeside({ file: FILE, space: "s1", conversation: "p1" }, FILE);
+  assert.deepEqual(names(host), ["pane.split", "close"]);
+  const gone = exitsHost();
+  popupExits(gone).keepBeside({ file: FILE, space: "s1", conversation: "p7" }, FILE);
+  assert.deepEqual(names(gone), ["notify"]);
 });

@@ -4,7 +4,7 @@
 // becomes it.
 
 import { pickedSplit } from "./path-picker.js";
-import { viewerTabOf } from "./viewer-tab.js";
+import { viewerTabOf, tabProps, tabName, placeAfter, placeTab, unplacedNotice } from "./viewer-tab.js";
 import { wordsOf } from "../i18n/i18n.js";
 
 // The props of a viewer popup. `space` is the conversation's space value (machine.js), so the
@@ -29,9 +29,8 @@ export function popupOverlay({ file, space, conversation }) {
   return { mod: "side-viewer", kind: "dialog", width: 0.8, height: 0.8, props: popupProps({ file, space, conversation }) };
 }
 
-// The pane.split "Keep beside" asks for: the split a cmd-click made before there were popups
-// (path-picker.js pickedSplit), right of the popup's conversation, for the file the popup shows
-// now, with a new opening id so the new viewer remembers that conversation as its tab's sent
+// The pane.split "Keep beside" asks for: path-picker.js pickedSplit right of the popup's
+// conversation, for the file the popup shows now, with a new opening id so the new viewer remembers that conversation as its tab's sent
 // conversation (sent-conversation.js takeOpening). Null without a conversation, or once its pane
 // is gone from `panes` (Herdr's panes()): a split of a missing pane would not land beside it.
 //   now: milliseconds; random: in [0, 1), as Math.random() gives
@@ -79,4 +78,68 @@ export const POPUP_KEY = "side-viewer.popup";
 // overlay id (openOverlay gives a non-empty string) is ignored.
 export function popupToClose({ shown, own }) {
   return typeof shown === "string" && shown && shown !== own ? shown : null;
+}
+
+// A viewer popup's ways out: keep beside, open in a new tab, and × or Esc. Each closes the
+// popup with host.close(), which cancels this copy's tasks, so the new tab closes it only once
+// placeTab has moved the tab right after this one and shown it. While that runs, every way out
+// here does nothing: a second new tab would make a second tab, and closing would cancel the
+// placing and leave the tab unshown. A click beside the popup is Herdr's and still closes it.
+//   host: Herdr's run, spaces, focused, panes and notify, close() closing this popup, and
+//   words() the viewer's translator (i18n.js)
+export function popupExits(host) {
+  let placing = false;
+  return {
+    close() {
+      if (!placing) host.close();
+    },
+    // Keep beside `file`, shown in the popup whose props say `popup` (popupOf). When the
+    // conversation pane is gone or Herdr refuses the split, the popup stays and says so.
+    keepBeside(popup, file) {
+      if (placing || !file) return;
+      const split = besideSplit({ ...popup, file }, { panes: host.panes(), now: Date.now(), random: Math.random() });
+      try {
+        if (!split) throw new Error("no conversation pane");
+        host.run("pane.split", split);
+      } catch {
+        host.notify(besideFailedNotice(host.words()));
+        return;
+      }
+      host.close();
+    },
+    // Open in a new tab: the viewer tab of `file` with no edits to hand over, on the space
+    // value `space`. tab.new runs here, in the click, not in a task an outside click could
+    // cancel first. With a place the tab is made unshown (focus: false), so the popup stays over
+    // this tab until the tab is placed. Returns that placing, to run as a task with the task's
+    // sleep(ms), or null when nothing is left to do: Herdr refused tab.new (the popup stays
+    // and shows Herdr's words, as it has no other place to show them), or with no place the
+    // tab opened where Herdr puts it and the popup closed.
+    toTab(file, space) {
+      if (placing) return null;
+      const before = host.spaces();
+      const place = placeAfter(before, host.focused());
+      try {
+        host.run("tab.new", {
+          name: tabName(file), ...(place ? { space: place.space, focus: false } : {}),
+          mod: "side-viewer", props: tabProps({ file, handoff: null, space }),
+        });
+      } catch (error) {
+        host.notify({ title: wordsOf(host.words())("alerts.unplacedTitle"), body: String(error?.message ?? error), level: "warning" });
+        return null;
+      }
+      if (!place) {
+        host.close();
+        return null;
+      }
+      placing = true;
+      return async (sleep) => {
+        try {
+          if ((await placeTab({ spaces: host.spaces, run: host.run, sleep }, { before, place })) === "placed") host.close();
+          else host.notify(unplacedNotice(file, host.words()));
+        } finally {
+          placing = false;
+        }
+      };
+    },
+  };
 }
