@@ -63,12 +63,14 @@ does this only in a personal layout (see [Turn on cmd-click](#turn-on-cmd-click)
   so a cmd-click on them does nothing; [the path picker](#the-path-picker-cmd-o) finds them.
 - **Where it opens.** It depends on the clicked conversation, the pane you clicked in, not
   the focused one. A side viewer showing in that tab takes the file, so no pane is added, and
-  that pane becomes the conversation that last sent a file to the tab. Otherwise the file
-  opens in a [viewer popup](#the-viewer-popup) over the window, and no pane is split. A
-  terminal a layout draws without a pane has no conversation: a side viewer showing in its
-  space takes the file, and with none it opens in a viewer popup without `Keep Beside`.
-- **Everything else goes on.** A path the viewer can't show, or a file that doesn't exist,
-  goes on to Herdr's usual opener on this Mac (the file's default app) and does nothing in a
+  that pane becomes the conversation that last sent a file to the tab. Otherwise, or when
+  that viewer doesn't take it within about 0.4 s, the file opens in a
+  [viewer popup](#the-viewer-popup) over the window, and no pane is split. A terminal a layout
+  draws without a pane has no conversation: a side viewer showing in its space takes the file,
+  one the layout placed too, and when none takes it within about 0.4 s it opens in a viewer
+  popup without `Keep Beside`.
+- **Everything else goes on.** A path the viewer can't show, a file that doesn't exist, or a
+  click whose popup Herdr can't open goes on to Herdr's usual opener on this Mac (the file's default app) and does nothing in a
   remote space.
 - **Remote spaces.** On Linux and macOS machines a cmd-click works the same, on that
   machine's files. On a Windows machine it does nothing.
@@ -91,8 +93,10 @@ alone.
   move, Enter or a click opens. Esc, the `Esc` button or a click beside the popup closes it
   and changes nothing.
 - **Where it opens.** A side viewer showing in the conversation's tab takes the file, so no
-  pane is added; otherwise the file opens in a [viewer popup](#the-viewer-popup). The picker
-  closes once that is settled, within about half a second.
+  pane is added; otherwise, or when that viewer doesn't take it within about 0.4 s, the file
+  opens in a [viewer popup](#the-viewer-popup). The picker closes once that is settled,
+  within about half a second. When Herdr can't open the popup, a notification says so and the
+  picker stays open for another pick.
 - **Focus.** With focus on a side viewer beside a conversation, the picker reads the
   conversation that last sent a file to that tab (by cmd-click or this picker) while it is
   still a terminal in the tab, else the tab's conversation (an agent's terminal first).
@@ -127,7 +131,10 @@ are. Herdr does not keep it: after a restart it is gone.
   conversation pane has closed meanwhile, a notification says `Couldn't keep it beside` and
   the popup stays.
 - **`Open in New Tab`** opens the same viewer tab as a side viewer's button (see
-  [Open in a new tab](#open-in-a-new-tab)), and the popup closes once the tab is in place.
+  [Open in a new tab](#open-in-a-new-tab)), and the popup closes once the tab is right after
+  the current one and shown. Until then the popup's buttons and Esc do nothing. When the tab
+  can't be moved or shown, a notification says `Couldn't switch to the new tab` and the
+  popup stays; the tab is still open, where Herdr put it.
 - **From the top.** A viewer you keep beside or open in a new tab starts at the top of the
   document, rendered.
 - **One popup at a time.** A new popup closes the one shown before. `cmd-o` over a popup
