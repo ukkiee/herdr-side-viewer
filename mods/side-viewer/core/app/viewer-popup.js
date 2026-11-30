@@ -18,3 +18,9 @@ export function popupOf(props) {
   const text = (value) => (typeof value === "string" && value ? value : null);
   return { file: text(props.file), space: text(props.space), conversation: text(props.conversation) };
 }
+
+// What openOverlay gets for a popup of `file`: a dialog, centered and dimming the window, 0.8 of
+// its width and height. Esc and a click beside a dialog close it.
+export function popupOverlay({ file, space, conversation }) {
+  return { mod: "side-viewer", kind: "dialog", width: 0.8, height: 0.8, props: popupProps({ file, space, conversation }) };
+}
