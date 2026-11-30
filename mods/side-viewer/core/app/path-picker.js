@@ -110,21 +110,18 @@ export function conversationOf({ focused, panes, conversations }) {
   return found ? { pane: found.pane, terminal: found.terminal, cwd: found.cwd ?? null } : null;
 }
 
-// Where a picked or clicked file opens: { viewer: pane } when a side viewer shows in the
-// conversation's tab, else { popup: { conversation } }, a viewer popup (viewer-popup.js). A
-// viewer behind another pane's zoom does not show, and `side-viewer.show` reaches shown copies
-// only. Without a conversation (a layout's terminal block) any side viewer not behind a zoom
-// may be the one on screen, so it is asked first; the popup then has no conversation.
-//   conversation: the conversation's pane id, or null; panes: herdr panes()
+// Where a picked or clicked file from a conversation opens: { viewer: pane } when a side viewer
+// shows in the conversation's tab, else { popup: { conversation } }, a viewer popup
+// (viewer-popup.js). A viewer behind another pane's zoom does not show, and `side-viewer.show`
+// reaches shown copies only. A click from no conversation is not decided here: a side viewer a
+// layout placed is not in panes(), so the opener asks first (open-file.js).
+//   conversation: the conversation's pane id; panes: herdr panes()
 export function openTargetOf({ conversation, panes }) {
-  const tabs = conversation ? [panes.find((p) => p.pane === conversation)?.tab] : [...new Set(panes.map((p) => p.tab))];
-  for (const tab of tabs) {
-    const inTab = panes.filter((p) => p.tab === tab);
-    const zoomed = inTab.find((p) => p.zoomed);
-    const viewer = inTab.find((p) => p.mod === MOD && (!zoomed || zoomed === p));
-    if (viewer) return { viewer: viewer.pane };
-  }
-  return { popup: { conversation: conversation ?? null } };
+  const tab = panes.find((p) => p.pane === conversation)?.tab;
+  const inTab = tab === undefined ? [] : panes.filter((p) => p.tab === tab);
+  const zoomed = inTab.find((p) => p.zoomed);
+  const viewer = inTab.find((p) => p.mod === MOD && (!zoomed || zoomed === p));
+  return viewer ? { viewer: viewer.pane } : { popup: { conversation } };
 }
 
 // The request a pick writes for a side viewer showing in the conversation's tab (request.js).

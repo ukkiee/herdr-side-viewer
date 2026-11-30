@@ -45,7 +45,7 @@ import { LANGS, translator, systemLang, askAgainAfter } from "./core/i18n/i18n.j
 import { machineOf } from "./core/app/machine.js";
 import { accessOf } from "./adapters/out/file-access.js";
 import { openBeside } from "./adapters/out/open-beside.js";
-import { popupOf, popupExits, featuresOf, POPUP_KEY, popupToClose } from "./core/app/viewer-popup.js";
+import { popupOf, popupExits, popupFailedNotice, featuresOf, POPUP_KEY, popupToClose } from "./core/app/viewer-popup.js";
 import { CONVERSATIONS_KEY, OPENINGS_KEY, afterStart, afterRequest } from "./core/app/sent-conversation.js";
 import { PathPicker } from "./adapters/in/picker/picker-view.js";
 
@@ -364,10 +364,19 @@ export default class SideViewer extends View {
 
   // The path picker's pick, opened as a cmd-click opens a file (open-beside.js): in the side
   // viewer of the conversation's tab, else in a viewer popup. The picker closes only once that
-  // is settled: a closed copy's tasks are cancelled, and the wait would end with them.
+  // is settled: a closed copy's tasks are cancelled, and the wait would end with them. A popup
+  // Herdr refuses leaves the picker open with its list, and a notification with Herdr's words.
   //   conversation: the conversation's pane id; space: its space value (machine.js)
   openPicked({ file, conversation, space }, cx) {
-    cx.spawn((cx) => openBeside({ file, conversation, space, kind: "picker", sleep: (ms) => cx.sleep(ms), settle: () => closeOverlay(props().overlay) }));
+    const fail = (error) => notify(popupFailedNotice(error, this.words()));
+    cx.spawn(async (cx) => {
+      const opened = await openBeside({ file, conversation, space, kind: "picker", sleep: (ms) => cx.sleep(ms), settle: () => closeOverlay(props().overlay), fail })
+        .catch((error) => {
+          fail(error);
+          return false;
+        });
+      if (!opened) this.picker.reopen(cx);
+    });
   }
 
   // Changing the shown file. Every way of opening a file ends here, and it is the only place

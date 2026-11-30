@@ -47,6 +47,12 @@ export function besideFailedNotice(tr) {
   return { title: words("alerts.besideFailedTitle"), body: words("alerts.besideFailedBody"), level: "warning" };
 }
 
+// The notify() that says Herdr refused to open a viewer popup, with Herdr's words. Worded by
+// tr (i18n.js).
+export function popupFailedNotice(error, tr) {
+  return { title: wordsOf(tr)("alerts.popupFailedTitle"), body: String(error?.message ?? error), level: "warning" };
+}
+
 // What each kind of viewer can do. A popup only reads (ADR 0006): Esc or a click beside it
 // closes it at once, so text typed or a box ticked there would be lost unsaved. It has no
 // viewer pane to split a shell below, so no `>_`, and it takes no open request

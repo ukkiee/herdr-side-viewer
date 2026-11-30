@@ -2,7 +2,7 @@
 // without Herdr.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { popupProps, popupOf, popupOverlay, besideSplit, featuresOf, popupToClose, popupExits } from "./viewer-popup.js";
+import { popupProps, popupOf, popupOverlay, besideSplit, featuresOf, popupToClose, popupExits, popupFailedNotice } from "./viewer-popup.js";
 import { tabProps } from "./viewer-tab.js";
 import { pickedSplit } from "./path-picker.js";
 
@@ -171,4 +171,8 @@ test("keep beside splits the conversation, then closes the popup; with no conver
   const gone = exitsHost();
   popupExits(gone).keepBeside({ file: FILE, space: "s1", conversation: "p7" }, FILE);
   assert.deepEqual(names(gone), ["notify"]);
+});
+
+test("a popup Herdr refuses is told with Herdr's words under the popup's title", () => {
+  assert.deepEqual(popupFailedNotice(new Error("overlay refused"), (key) => key), { title: "alerts.popupFailedTitle", body: "overlay refused", level: "warning" });
 });

@@ -196,11 +196,8 @@ test("without a shown side viewer in its tab a pick opens in a viewer popup, spl
   assert.deepEqual(openTargetOf({ conversation: "p1", panes: zoomed }), { popup: { conversation: "p1" } });
 });
 
-test("a click with no conversation pane goes to a side viewer on screen first, else to a popup without a conversation", () => {
-  assert.deepEqual(openTargetOf({ conversation: null, panes: PANES }), { viewer: "p3" });
-  const zoomed = [{ ...conversation, zoomed: true }, viewer];
-  assert.deepEqual(openTargetOf({ conversation: null, panes: zoomed }), { popup: { conversation: null } });
-  assert.deepEqual(openTargetOf({ conversation: null, panes: [conversation, shell] }), { popup: { conversation: null } });
+test("a conversation panes() no longer lists opens in a viewer popup", () => {
+  assert.deepEqual(openTargetOf({ conversation: "p7", panes: PANES }), { popup: { conversation: "p7" } });
 });
 
 // A pick of /b/plan.md in the conversation studio/p7 of the remote space studio/s3, at AT.

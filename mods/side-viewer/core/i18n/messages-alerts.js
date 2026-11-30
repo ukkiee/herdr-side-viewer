@@ -1,7 +1,8 @@
 // The words of the viewer's notifications (herdr notify): a code block the `>_` button could
 // not put into the terminal (terminal-insert.js), a new viewer tab that could not be shown
-// (viewer-tab.js), a link to another machine's file the viewer cannot show (links.js) and a
-// viewer popup that could not be kept beside its conversation (viewer-popup.js).
+// (viewer-tab.js), a link to another machine's file the viewer cannot show (links.js), and a
+// viewer popup that could not be kept beside its conversation or that Herdr did not open
+// (viewer-popup.js).
 // Keys start with "alerts.".
 
 export const en = {
@@ -18,6 +19,7 @@ export const en = {
   "alerts.unshown": "Can't show this file",
   "alerts.besideFailedTitle": "Couldn't keep it beside",
   "alerts.besideFailedBody": "The conversation pane has closed, so there's nothing to open beside. The popup stays open.",
+  "alerts.popupFailedTitle": "Couldn't open the file in a popup",
 };
 
 export const ko = {
@@ -34,4 +36,5 @@ export const ko = {
   "alerts.unshown": "이 파일은 보여 줄 수 없어요",
   "alerts.besideFailedTitle": "옆에 둘 수 없어요",
   "alerts.besideFailedBody": "대화 pane이 닫혀서 그 옆에 열 수 없어요. 팝업은 그대로 둘게요.",
+  "alerts.popupFailedTitle": "파일을 팝업으로 열지 못했어요",
 };
