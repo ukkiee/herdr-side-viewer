@@ -240,7 +240,8 @@ export default class SideViewer extends View {
         return;
       }
       if (handoff) this.handedOff(file, cx);
-      // A tab Herdr refused to move or show is still open, where Herdr put it.
+      // A tab Herdr refused to move or show is still open, with no notification: moved
+      // already when only tab.select was refused, else where Herdr put it.
       const placed = place ? await placeTab({ spaces, run, sleep: (ms) => cx.sleep(ms) }, { before, place }) : null;
       if (placed === "missing") notify(unplacedNotice(file, this.words()));
       this.redraw(cx);

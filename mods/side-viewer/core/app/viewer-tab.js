@@ -142,7 +142,8 @@ export async function placeTab({ spaces, run, sleep }, { before, place, wait = P
 
 // The notify() that says the new tab of `file` was made but could not be moved after this
 // viewer's tab and shown: spaces() never listed it or no longer listed this viewer's tab, or
-// Herdr refused to move or show it.
+// Herdr refused to move or show it. It names no place for the tab: a refused tab.select
+// leaves it moved already, a refused tab.move where Herdr put it.
 // Worded by tr (i18n.js).
 export function unplacedNotice(file, tr) {
   const words = wordsOf(tr);
