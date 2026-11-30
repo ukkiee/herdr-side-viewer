@@ -45,7 +45,7 @@ import { LANGS, translator, systemLang, askAgainAfter } from "./core/i18n/i18n.j
 import { machineOf } from "./core/app/machine.js";
 import { accessOf } from "./adapters/out/file-access.js";
 import { openBeside } from "./adapters/out/open-beside.js";
-import { popupOf } from "./core/app/viewer-popup.js";
+import { popupOf, besideSplit, besideFailedNotice } from "./core/app/viewer-popup.js";
 import { CONVERSATIONS_KEY, OPENINGS_KEY, afterStart, afterRequest } from "./core/app/sent-conversation.js";
 import { PathPicker } from "./adapters/in/picker/picker-view.js";
 
@@ -209,6 +209,10 @@ export default class SideViewer extends View {
     // Taken now, while the click is handled: focused() is this viewer's tab.
     const before = spaces();
     const place = placeAfter(before, focused());
+    if (this.popup) {
+      this.popupToTab(file, before, place, cx);
+      return;
+    }
     const { edit } = takeEdit(this.edits, file);
     cx.spawn(async (cx) => {
       const folder = `${appHome()}/data/side-viewer`;
@@ -234,6 +238,49 @@ export default class SideViewer extends View {
       if (place && !(await this.placeTab(before, place, cx))) notify(unplacedNotice(file, this.words()));
       this.redraw(cx);
     });
+  }
+
+  // "Open in a new tab" on a viewer popup: the same viewer tab, with no edits to hand over.
+  // tab.new runs in the click itself, not in a task that a closing popup would cancel first.
+  // With a place, the tab is made unshown (focus: false) so the popup stays over this tab
+  // until placeTab has moved the tab and shown it; the popup closes only then, since closing
+  // it cancels this copy's tasks. A tab.new Herdr refuses keeps the popup and shows Herdr's
+  // words, which a popup has no other place to show.
+  popupToTab(file, before, place, cx) {
+    try {
+      run("tab.new", {
+        name: tabName(file), ...(place ? { space: place.space, focus: false } : {}),
+        mod: MOD, props: tabProps({ file, handoff: null, space: this.space }),
+      });
+    } catch (error) {
+      notify({ title: this.words()("alerts.unplacedTitle"), body: String(error?.message ?? error), level: "warning" });
+      return;
+    }
+    if (!place) {
+      this.closePopup();
+      return;
+    }
+    cx.spawn(async (cx) => {
+      if (!(await this.placeTab(before, place, cx))) notify(unplacedNotice(file, this.words()));
+      this.closePopup();
+    });
+  }
+
+  // "Keep beside" on a viewer popup: a side viewer of the shown file right of the popup's
+  // conversation, split as a cmd-click split one (viewer-popup.js besideSplit), then the popup
+  // closes. When the conversation pane is gone or Herdr refuses the split, the popup stays and
+  // says so.
+  keepBeside() {
+    if (!this.popup || !this.file) return;
+    const split = besideSplit({ ...this.popup, file: this.file }, { panes: panes(), now: Date.now(), random: Math.random() });
+    try {
+      if (!split) throw new Error("no conversation pane");
+      run("pane.split", split);
+    } catch {
+      notify(besideFailedNotice(this.words()));
+      return;
+    }
+    this.closePopup();
   }
 
   // tab.new returns nothing and puts the tab where Herdr puts new tabs, so the new tab is
@@ -1068,6 +1115,7 @@ export default class SideViewer extends View {
       raw: this.raw,
       remote: access.remote || Boolean(place.unlisted),
       popup: Boolean(this.popup),
+      conversation: this.popup?.conversation ?? null,
       status: statusOf(this.edits, this.file, tr, this.away(access)),
       tr,
       onBack: (cx) => this.goBack(cx),
@@ -1075,6 +1123,7 @@ export default class SideViewer extends View {
       onSave: (cx) => this.save(cx),
       onDiscard: (cx) => this.discard(cx),
       onOverwrite: (cx) => this.overwrite(cx),
+      onBeside: () => this.keepBeside(),
       onNewTab: (cx) => this.openTab(cx),
       onDefaultApp: (cx) => this.openDefaultApp(cx),
       onFinder: (cx) => this.revealInFinder(cx),
