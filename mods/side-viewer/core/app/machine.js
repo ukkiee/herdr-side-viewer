@@ -79,6 +79,11 @@ export const FIND_HC = 'hc=$(command -v hc) || hc="$HOME/.local/bin/hc"';
 // Finder" act on this Mac, where a remote file is not, so a remote file has neither.
 // `newTab`: whether the content can open in a tab (views.js opensInTab).
 // `popup`: whether the viewer is a viewer popup (viewer-popup.js), which ends with × to close it.
-export function headerActions({ remote, newTab, popup = false }) {
-  return [...(newTab ? ["newTab"] : []), ...(remote ? [] : ["defaultApp", "finder"]), ...(popup ? ["close"] : [])];
+// `conversation`: the popup's conversation, or null; only a popup with one starts with "keep
+// beside", which splits that conversation's pane.
+export function headerActions({ remote, newTab, popup = false, conversation = null }) {
+  return [
+    ...(popup && conversation ? ["beside"] : []), ...(newTab ? ["newTab"] : []),
+    ...(remote ? [] : ["defaultApp", "finder"]), ...(popup ? ["close"] : []),
+  ];
 }

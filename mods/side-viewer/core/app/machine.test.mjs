@@ -127,3 +127,15 @@ test("a viewer popup's header ends with the close button, after the actions a fi
   assert.deepEqual(headerActions({ remote: true, newTab: true, popup: true }), ["newTab", "close"]);
   assert.deepEqual(headerActions({ remote: true, newTab: false, popup: true }), ["close"]);
 });
+
+test("a viewer popup from a conversation starts its header actions with keep beside", () => {
+  assert.deepEqual(headerActions({ remote: false, newTab: true, popup: true, conversation: "studio/p7" }), ["beside", "newTab", "defaultApp", "finder", "close"]);
+  assert.deepEqual(headerActions({ remote: true, newTab: true, popup: true, conversation: "studio/p7" }), ["beside", "newTab", "close"]);
+});
+
+test("keep beside needs a viewer popup with a conversation to put the viewer beside", () => {
+  assert.deepEqual(headerActions({ remote: false, newTab: true, popup: true, conversation: null }), ["newTab", "defaultApp", "finder", "close"]);
+  assert.deepEqual(headerActions({ remote: false, newTab: true, popup: true }), ["newTab", "defaultApp", "finder", "close"]);
+  // A viewer beside a conversation or a viewer tab is already where keep beside would put it.
+  assert.deepEqual(headerActions({ remote: false, newTab: true, conversation: "studio/p7" }), ["newTab", "defaultApp", "finder"]);
+});
