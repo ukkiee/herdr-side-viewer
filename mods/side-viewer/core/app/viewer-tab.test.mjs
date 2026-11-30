@@ -199,7 +199,9 @@ test("placeNow places in one try, without waiting, and says null while spaces() 
 test("placeTab looks for the new tab only as long as it is given", async () => {
   const before = [space("s1", [tab("t1", 1)])];
   let waited = 0;
-  const host = { spaces: () => before, run: () => {}, sleep: async (ms) => { waited += ms; } };
+  let asked = 0;
+  const host = { spaces: () => { asked++; return before; }, run: () => {}, sleep: async (ms) => { waited += ms; } };
   assert.equal(await placeTab(host, { before, place: { space: "s1", tab: "t1" }, wait: 200 }), "missing");
   assert.ok(waited <= 250, String(waited));
+  assert.ok(asked <= 5, String(asked));
 });
