@@ -1,5 +1,6 @@
 // The cmd-click handler (mod.json link_handlers). A click on a path the side viewer can show
-// opens it beside the clicked conversation, as a pick in the path picker does. Anything else
+// opens it in the side viewer of the clicked conversation's tab, else in a viewer popup, as a
+// pick in the path picker does (open-beside.js). Anything else
 // passes on: on this Mac to Herdr's usual opener, the file's default app; in a remote space
 // to nothing. link-target.js decides; this file asks Herdr.
 import { panes, exec, machines, appHome, readTextFile } from "herdr";
@@ -39,12 +40,10 @@ async function handle({ link, source }) {
   } catch {
     return "pass";
   }
-  // A split Herdr refuses (the conversation closed meanwhile) leaves the click to Herdr too.
-  try {
-    return (await openBeside({ ...opening, file, kind: "link", sleep })) ? "handled" : "pass";
-  } catch {
-    return "pass";
-  }
+  // A popup Herdr refuses to open is not passed on: its error stops the click with a toast and
+  // shows in `herdr-app status`.
+  await openBeside({ ...opening, file, kind: "link", sleep });
+  return "handled";
 }
 
 // The host name of the terminal's machine, which a file URI it printed names (`ls --hyperlink`).

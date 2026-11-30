@@ -1,6 +1,7 @@
 // Side viewer: shows one file in a pane beside the conversation. A cmd-click (link.js) or
-// the path picker opens it through open-beside.js with
-// `pane.split {direction: "right", mod: "side-viewer", props: {file, space?, id, conversation?}}`.
+// the path picker opens a file through open-beside.js: in the side viewer of the conversation's
+// tab, else in a viewer popup, a copy of this view that Herdr shows above the window with the
+// props of viewer-popup.js popupProps.
 // This file holds the viewer's state and most of its talk with Herdr: reading, saving,
 // taking open requests (request.js), watching and viewer tabs. The shown file is read on the
 // machine of the viewer's space (machine.js) through file-access.js. Two parts that keep their
@@ -44,6 +45,7 @@ import { LANGS, translator, systemLang, askAgainAfter } from "./core/i18n/i18n.j
 import { machineOf } from "./core/app/machine.js";
 import { accessOf } from "./adapters/out/file-access.js";
 import { openBeside } from "./adapters/out/open-beside.js";
+import { popupOf } from "./core/app/viewer-popup.js";
 import { CONVERSATIONS_KEY, OPENINGS_KEY, afterStart, afterRequest } from "./core/app/sent-conversation.js";
 import { PathPicker } from "./adapters/in/picker/picker-view.js";
 
@@ -73,9 +75,12 @@ const PLACE_STEP_MS = 50;
 
 export default class SideViewer extends View {
   init(given, cx) {
-    // The copy cmd-o opens as a popup is the path picker (picker-view.js), not a viewer: it
-    // takes no requests, since it would answer them itself, and reads no file.
-    if (props()?.overlay ?? given?.overlay) {
+    // A viewer popup (viewer-popup.js) is a viewer above the window, closed with
+    // closeOverlay(props().overlay). Any other copy Herdr shows as an overlay is the path
+    // picker cmd-o opens (picker-view.js), not a viewer: it takes no requests, since it would
+    // answer them itself, and reads no file.
+    this.popup = popupOf(props()) ?? popupOf(given);
+    if (!this.popup && (props()?.overlay ?? given?.overlay)) {
       this.picker = new PathPicker({ open: (pick, cx) => this.openPicked(pick, cx), tr: this.words() }, cx);
       this.askLang(cx, 0);
       return;
@@ -346,9 +351,9 @@ export default class SideViewer extends View {
     this.unfilled = after.unfilled;
   }
 
-  // The path picker's pick, opened beside the conversation as a cmd-click opens a file
-  // (open-beside.js). The popup closes only once that is settled: a closed copy's tasks are
-  // cancelled, and the wait would end with them.
+  // The path picker's pick, opened as a cmd-click opens a file (open-beside.js): in the side
+  // viewer of the conversation's tab, else in a viewer popup. The picker closes only once that
+  // is settled: a closed copy's tasks are cancelled, and the wait would end with them.
   //   conversation: the conversation's pane id; space: its space value (machine.js)
   openPicked({ file, conversation, space }, cx) {
     cx.spawn((cx) => openBeside({ file, conversation, space, kind: "picker", sleep: (ms) => cx.sleep(ms), settle: () => closeOverlay(props().overlay) }));
@@ -841,7 +846,19 @@ export default class SideViewer extends View {
 
   // Keys reach here while the viewer or the editor inside it holds the keyboard.
   keyDown(event, cx) {
+    // Herdr's Esc closes the top dialog, but the editor of the source or the code view may
+    // keep the key from it, so a popup closes itself as well.
+    if (this.popup && event.key === "escape") {
+      this.closePopup();
+      cx.stop_propagation();
+      return;
+    }
     if (event.keystroke === "cmd-s" && this.save(cx)) cx.stop_propagation();
+  }
+
+  // The header's ×, and Esc, on a viewer popup.
+  closePopup() {
+    closeOverlay(props().overlay);
   }
 
   toggleRaw(cx) {
@@ -1050,6 +1067,7 @@ export default class SideViewer extends View {
       state: this.content.state,
       raw: this.raw,
       remote: access.remote || Boolean(place.unlisted),
+      popup: Boolean(this.popup),
       status: statusOf(this.edits, this.file, tr, this.away(access)),
       tr,
       onBack: (cx) => this.goBack(cx),
@@ -1060,6 +1078,7 @@ export default class SideViewer extends View {
       onNewTab: (cx) => this.openTab(cx),
       onDefaultApp: (cx) => this.openDefaultApp(cx),
       onFinder: (cx) => this.revealInFinder(cx),
+      onClose: () => this.closePopup(),
     };
   }
 
