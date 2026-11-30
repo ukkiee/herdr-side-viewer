@@ -46,3 +46,19 @@ export function besideFailedNotice(tr) {
   const words = wordsOf(tr);
   return { title: words("alerts.besideFailedTitle"), body: words("alerts.besideFailedBody"), level: "warning" };
 }
+
+// What each kind of viewer can do. A popup only reads (ADR 0006): Esc or a click beside it
+// closes it at once, so text typed or a box ticked there would be lost unsaved. It has no
+// viewer pane to split a shell below, so no `>_`, and it takes no open request
+// (request.js): the side viewer of a tab takes those, and a popup asking too would take one
+// meant for it. main.js hides or ignores each feature this says no to.
+//   edit: typing in the code view and the source, and cmd-S; checkbox: a click on a checkbox
+//   saves the file; terminal: a shell code block's `>_`; requests: `side-viewer.show` takes
+//   request.json; beside, close: the header's keep beside and × (machine.js headerActions,
+//   which also wants a conversation for keep beside)
+const POPUP_FEATURES = { edit: false, checkbox: false, terminal: false, requests: false, beside: true, close: true };
+
+// The features of the copy whose props are `props`.
+export function featuresOf(_props) {
+  return { ...POPUP_FEATURES };
+}

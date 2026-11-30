@@ -2,7 +2,7 @@
 // without Herdr.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { popupProps, popupOf, popupOverlay, besideSplit } from "./viewer-popup.js";
+import { popupProps, popupOf, popupOverlay, besideSplit, featuresOf } from "./viewer-popup.js";
 import { tabProps } from "./viewer-tab.js";
 import { pickedSplit } from "./path-picker.js";
 
@@ -51,4 +51,9 @@ test("a popup from no conversation pane, or whose conversation pane has closed, 
   assert.equal(besideSplit({ ...POPUP, conversation: null }, { panes: PANES, now: NOW, random: 0.5 }), null);
   assert.equal(besideSplit(POPUP, { panes: [{ pane: "studio/p9", tab: "tb2" }], now: NOW, random: 0.5 }), null);
   assert.equal(besideSplit(POPUP, { panes: [], now: NOW, random: 0.5 }), null);
+});
+
+test("a viewer popup only reads: no typing, no checkbox clicks, no >_ and no open requests, with keep beside and ×", () => {
+  assert.deepEqual(featuresOf(popupProps({ file: FILE, space: "s3", conversation: "studio/p7" })), { edit: false, checkbox: false, terminal: false, requests: false, beside: true, close: true });
+  assert.deepEqual(featuresOf(popupProps({ file: FILE, space: "s1", conversation: null })), { edit: false, checkbox: false, terminal: false, requests: false, beside: true, close: true });
 });
