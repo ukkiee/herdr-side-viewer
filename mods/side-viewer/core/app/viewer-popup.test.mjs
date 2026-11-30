@@ -69,3 +69,9 @@ test("a viewer beside a conversation and a viewer tab still edit, save checkbox 
 test("a popup that opens while another is shown closes that one: shared state holds another overlay's id", () => {
   assert.equal(popupToClose({ shown: "o4", own: "o7" }), "o4");
 });
+
+test("a popup closes nothing when shared state holds its own id, as on a start again after a mod file is saved, or no id", () => {
+  assert.equal(popupToClose({ shown: "o7", own: "o7" }), null);
+  assert.equal(popupToClose({ shown: undefined, own: "o7" }), null);
+  assert.equal(popupToClose({ shown: null, own: "o7" }), null);
+});

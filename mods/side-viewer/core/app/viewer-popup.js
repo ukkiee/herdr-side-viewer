@@ -77,5 +77,5 @@ export const POPUP_KEY = "side-viewer.popup";
 // The overlay id a popup starting with id `own` closes, so one popup is shown at a time:
 // `shown`, shared(POPUP_KEY), when it is another popup's; else null.
 export function popupToClose({ shown, own }) {
-  return shown;
+  return shown != null && shown !== own ? shown : null;
 }
