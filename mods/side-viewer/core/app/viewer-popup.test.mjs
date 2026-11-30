@@ -121,21 +121,35 @@ test("a popup's new tab closes the popup only once the tab is moved right after 
 });
 
 for (const refused of ["tab.move", "tab.select"]) {
-  test(`a ${refused} Herdr refuses keeps the popup open and says the tab is not shown`, async () => {
+  test(`a ${refused} Herdr refuses in the click says the tab is not shown, then closes the popup`, () => {
     const host = exitsHost({ refuse: [refused] });
     assert.equal(popupExits(host).toTab(FILE, "s1"), null);
-    assert.ok(!names(host).includes("close"), names(host).join());
-    assert.equal(names(host).at(-1), "notify");
-    assert.equal(host.events.at(-1)[1], "alerts.unplacedTitle");
+    assert.deepEqual(names(host).filter((name) => name !== "tab.move"), ["tab.new", "notify", "close"]);
+    assert.equal(host.events.at(-2)[1], "alerts.unplacedTitle");
+  });
+  test(`a ${refused} Herdr refuses in the placing task says the tab is not shown, then closes the popup`, async () => {
+    const host = exitsHost({ lag: 1, refuse: [refused] });
+    await popupExits(host).toTab(FILE, "s1")(instantly);
+    assert.deepEqual(names(host).filter((name) => name !== "tab.move"), ["tab.new", "notify", "close"]);
   });
 }
 
-test("a new tab spaces() never lists keeps the popup open and says so", async () => {
+test("a new tab spaces() never lists says so, then closes the popup", async () => {
   const host = exitsHost({ never: true });
   let waits = 0;
   await popupExits(host).toTab(FILE, "s1")(async () => { waits++; });
   assert.ok(waits > 0);
-  assert.deepEqual(names(host), ["tab.new", "notify"]);
+  assert.deepEqual(names(host), ["tab.new", "notify", "close"]);
+});
+
+test("a current tab spaces() no longer lists says the tab is not shown, then closes the popup", () => {
+  const host = exitsHost();
+  host.focused = () => ({ space: "s1", tab: "t2" });
+  const spaces = host.spaces;
+  let calls = 0;
+  host.spaces = () => (calls++ === 0 ? spaces() : spaces().map((s) => ({ ...s, tabs: s.tabs.filter((t) => t.id !== "t2") })));
+  assert.equal(popupExits(host).toTab(FILE, "s1"), null);
+  assert.deepEqual(names(host), ["tab.new", "notify", "close"]);
 });
 
 test("while the new tab is being placed, another new tab, keep beside, × and Esc do nothing", async () => {
@@ -150,13 +164,6 @@ test("while the new tab is being placed, another new tab, keep beside, × and Es
   assert.deepEqual(names(host), ["tab.new", "tab.move", "tab.select", "close"]);
 });
 
-test("after a placing that failed, the popup's ways out work again", async () => {
-  const host = exitsHost({ never: true });
-  const exits = popupExits(host);
-  await exits.toTab(FILE, "s1")(instantly);
-  exits.close();
-  assert.deepEqual(names(host), ["tab.new", "notify", "close"]);
-});
 
 test("a tab.new Herdr refuses keeps the popup open with Herdr's words, and places nothing", () => {
   const host = exitsHost({ refuse: ["tab.new"] });
@@ -188,16 +195,11 @@ test("a new tab spaces() lists at once is placed in the click: the popup closes 
 });
 
 for (const failure of ["tab.move", "tab.select", "never listed"]) {
-  test(`after a placing that failed (${failure}), open in a new tab again places the tab it made, with no second tab`, async () => {
-    const host = exitsHost(failure === "never listed" ? { never: true } : { refuse: [failure] });
-    const exits = popupExits(host);
-    await exits.toTab(FILE, "s1")?.(instantly);
-    assert.equal(names(host).at(-1), "notify");
-    host.opts.never = false;
-    host.opts.refuse = [];
-    await exits.toTab(FILE, "s1")?.(instantly);
+  test(`a placing that failed (${failure}) makes one tab: the popup is closed, and the next popup starts with nothing left over`, async () => {
+    const host = exitsHost(failure === "never listed" ? { never: true } : { refuse: [failure], lag: 1 });
+    await popupExits(host).toTab(FILE, "s1")?.(instantly);
+    assert.deepEqual(names(host).filter((name) => name !== "tab.move").slice(-2), ["notify", "close"]);
     assert.equal(names(host).filter((name) => name === "tab.new").length, 1, names(host).join());
-    assert.deepEqual(host.events.slice(-3), [["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }], ["close"]]);
   });
 }
 
@@ -238,8 +240,44 @@ test("a popup that goes with nothing being placed places nothing", async () => {
   const after = popupExits(failed);
   after.toTab(FILE, "s1");
   await after.closed(instantly);
-  assert.deepEqual(names(failed), ["tab.new", "notify"]);
+  assert.deepEqual(names(failed), ["tab.new", "notify", "close"]);
   const idle = exitsHost();
   await popupExits(idle).closed(instantly);
   assert.deepEqual(names(idle), []);
 });
+
+// A sleep the test wakes by hand, so the placing task and closed() wake in the order a test picks.
+function sleeper() {
+  const waiting = [];
+  const sleep = () => new Promise((wake) => waiting.push(wake));
+  const wakeAll = async () => {
+    for (const wake of waiting.splice(0)) wake();
+    await new Promise((settle) => setTimeout(settle, 0));
+  };
+  return { sleep, wakeAll, waiting };
+}
+
+for (const first of ["closed()", "the placing task"]) {
+  test(`once closed() takes the placing over, the tab is moved and shown once, whichever wakes first (${first})`, async () => {
+    const host = exitsHost({ never: true });
+    const exits = popupExits(host);
+    const task = sleeper();
+    const closing = sleeper();
+    const placing = exits.toTab(FILE, "s1")(task.sleep);
+    await new Promise((settle) => setTimeout(settle, 0));
+    const goes = exits.closed(closing.sleep);
+    await new Promise((settle) => setTimeout(settle, 0));
+    assert.equal(task.waiting.length, 1);
+    assert.equal(closing.waiting.length, 1);
+    host.opts.never = false;
+    const order = first === "closed()" ? [closing, task] : [task, closing];
+    await order[0].wakeAll();
+    await order[1].wakeAll();
+    await Promise.all([placing, goes]);
+    assert.equal(names(host).filter((name) => name === "tab.move").length, 1, names(host).join());
+    assert.equal(names(host).filter((name) => name === "tab.select").length, 1, names(host).join());
+    // Nothing runs after the tab is shown, so a tab the user picks next stays picked.
+    assert.equal(names(host).at(-1), "tab.select", names(host).join());
+    assert.ok(!names(host).includes("notify") && !names(host).includes("close"), names(host).join());
+  });
+}

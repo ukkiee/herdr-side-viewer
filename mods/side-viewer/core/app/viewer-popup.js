@@ -92,25 +92,25 @@ const CLOSING_WAIT_MS = 200;
 
 // A viewer popup's ways out: keep beside, open in a new tab, and × or Esc. Each closes the
 // popup with host.close(), which cancels this copy's tasks, so the new tab closes it only once
-// the tab is moved right after this one and shown (viewer-tab.js placeNow), or at once when
-// focused() named no tab to put it after and Herdr put it where it puts new tabs. While a placing
-// task runs, every way out here does nothing: closing would cancel the placing and leave the
-// tab unshown. A click beside the popup and the next popup still close it; closed() then
-// places what is left.
+// the tab is moved right after this one and shown (viewer-tab.js placeNow), or once it could
+// not be and a notification has said so, or at once when focused() named no tab to put it
+// after and Herdr put it where it puts new tabs. While a placing task runs, every way out here
+// does nothing: closing would cancel the placing and leave the tab unshown. A click beside the
+// popup and the next popup still close it; closed() then places what is left.
 //   host: Herdr's run, spaces, focused, panes and notify, close() closing this popup, and
 //   words() the viewer's translator (i18n.js)
 export function popupExits(host) {
-  // The tab this popup made and has not placed: { file, space, before, place }. Open in a new
-  // tab again places it rather than making another, so a popup makes one tab per file.
-  let made = null;
-  let placing = false;
-  // Whether the popup went another way while its tab was being placed (closed()).
+  // The tab being placed: { file, before, place }, or null.
+  let placing = null;
+  // Whether closed() took the placing over: the placing task then stops before its next
+  // tab.move or tab.select, so the tab is moved and shown once and a tab the user picked
+  // after that stays picked.
   let gone = false;
-  const placed = () => {
-    made = null;
+  // The notification goes out first: closing cancels this copy's tasks.
+  const settled = (result, file) => {
+    if (result !== "placed") host.notify(unplacedNotice(file, host.words()));
     host.close();
   };
-  const unplaced = (file) => host.notify(unplacedNotice(file, host.words()));
   return {
     close() {
       if (!placing) host.close();
@@ -133,61 +133,53 @@ export function popupExits(host) {
     // value `space`. tab.new runs here, in the click, not in a task an outside click could
     // cancel first. With a place the tab is made unshown (focus: false), so the popup stays over
     // this tab until the tab is placed, and placed in the click too when spaces() lists it
-    // already. A tab this popup made for `file` and could not place is placed again instead
-    // of made. Returns the placing left, to run as a task with the task's sleep(ms), or null
-    // when nothing is left to do: the tab was placed and the popup closed, the placing failed
-    // (the popup stays and says so), Herdr refused tab.new (the popup stays and shows Herdr's
-    // words, as it has no other place to show them), or with no place the tab opened where
-    // Herdr puts it and the popup closed.
+    // already. Each click that gets here makes one tab: a placing that fails says so and closes
+    // the popup, so nothing is left to try again. Returns the placing left, to run as a task
+    // with the task's sleep(ms), or null when nothing is left to do: the popup closed, or Herdr
+    // refused tab.new (the popup stays and shows Herdr's words, as it has no other place to
+    // show them).
     toTab(file, space) {
       if (placing) return null;
-      if (made?.file !== file || made.space !== space) {
-        const before = host.spaces();
-        const place = placeAfter(before, host.focused());
-        try {
-          host.run("tab.new", {
-            name: tabName(file), ...(place ? { space: place.space, focus: false } : {}),
-            mod: "side-viewer", props: tabProps({ file, handoff: null, space }),
-          });
-        } catch (error) {
-          host.notify({ title: wordsOf(host.words())("alerts.unplacedTitle"), body: String(error?.message ?? error), level: "warning" });
-          return null;
-        }
-        if (!place) {
-          host.close();
-          return null;
-        }
-        made = { file, space, before, place };
+      const before = host.spaces();
+      const place = placeAfter(before, host.focused());
+      try {
+        host.run("tab.new", {
+          name: tabName(file), ...(place ? { space: place.space, focus: false } : {}),
+          mod: "side-viewer", props: tabProps({ file, handoff: null, space }),
+        });
+      } catch (error) {
+        host.notify({ title: wordsOf(host.words())("alerts.unplacedTitle"), body: String(error?.message ?? error), level: "warning" });
+        return null;
       }
-      const now = placeNow(host.spaces(), host.run, made);
-      if (now === "placed") placed();
-      else if (now) unplaced(file);
-      if (now) return null;
-      placing = true;
-      const job = made;
+      if (!place) {
+        host.close();
+        return null;
+      }
+      const now = placeNow(host.spaces(), host.run, { before, place });
+      if (now) {
+        settled(now, file);
+        return null;
+      }
+      placing = { file, before, place };
+      const job = placing;
       return async (sleep) => {
-        try {
-          const result = await placeTab({ spaces: host.spaces, run: host.run, sleep }, job);
-          if (gone || made !== job) return;
-          if (result === "placed") placed();
-          else unplaced(file);
-        } finally {
-          placing = false;
-        }
+        const result = await placeTab({ spaces: host.spaces, run: host.run, sleep }, { ...job, stop: () => gone });
+        if (gone) return;
+        placing = null;
+        settled(result, file);
       };
     },
     // The popup went while its new tab was being placed: a click beside it or the next popup
-    // closed it, and its tasks are about to be cancelled. Places the tab in the time a closing
-    // copy has, else says it is not shown. Does nothing when no placing runs.
+    // closed it, and its tasks are about to be cancelled. Takes the placing over: places the
+    // tab in the time a closing copy has, else says it is not shown. Does nothing when no
+    // placing runs.
     //   sleep(ms): waits, as the closing copy's cx.sleep
     async closed(sleep) {
-      if (!placing || !made || gone) return;
+      if (!placing || gone) return;
       gone = true;
-      const job = made;
+      const job = placing;
       const result = await placeTab({ spaces: host.spaces, run: host.run, sleep }, { ...job, wait: CLOSING_WAIT_MS });
-      if (made !== job) return;
-      made = null;
-      if (result !== "placed") unplaced(job.file);
+      if (result !== "placed") host.notify(unplacedNotice(job.file, host.words()));
     },
   };
 }

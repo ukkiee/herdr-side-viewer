@@ -126,10 +126,13 @@ export function placeNow(now, run, { before, place }) {
 }
 
 // placeNow until it is settled: spaces() may lag tab.new, so it is asked again for `wait` ms.
-// Resolves what placeNow said, or "missing" when spaces() never listed the new tab.
+// Resolves what placeNow said, or "missing" when spaces() never listed the new tab, or null
+// when `stop()` turned true while it slept: another task took the placing over, and this one
+// runs no tab.move or tab.select after that.
 //   host: Herdr's spaces and run, and a sleep(ms); before, place: as placeNow's
-export async function placeTab({ spaces, run, sleep }, { before, place, wait = PLACE_WAIT_MS }) {
+export async function placeTab({ spaces, run, sleep }, { before, place, wait = PLACE_WAIT_MS, stop = () => false }) {
   for (let waited = 0; waited <= wait; waited += PLACE_STEP_MS) {
+    if (stop()) return null;
     const placed = placeNow(spaces(), run, { before, place });
     if (placed) return placed;
     if (waited + PLACE_STEP_MS <= wait) await sleep(PLACE_STEP_MS);
