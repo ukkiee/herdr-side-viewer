@@ -45,7 +45,7 @@ import { LANGS, translator, systemLang, askAgainAfter } from "./core/i18n/i18n.j
 import { machineOf } from "./core/app/machine.js";
 import { accessOf } from "./adapters/out/file-access.js";
 import { openBeside } from "./adapters/out/open-beside.js";
-import { popupOf, besideSplit, besideFailedNotice } from "./core/app/viewer-popup.js";
+import { popupOf, besideSplit, besideFailedNotice, featuresOf } from "./core/app/viewer-popup.js";
 import { CONVERSATIONS_KEY, OPENINGS_KEY, afterStart, afterRequest } from "./core/app/sent-conversation.js";
 import { PathPicker } from "./adapters/in/picker/picker-view.js";
 
@@ -158,13 +158,16 @@ export default class SideViewer extends View {
     // than a viewer beside a conversation. Its props say so, and they never change.
     const tab = viewerTabOf(props()) ?? viewerTabOf(given);
     this.viewerTab = Boolean(tab);
+    // What this kind of viewer can do (viewer-popup.js featuresOf): a popup only reads.
+    this.features = featuresOf({ ...given, ...props() });
     // The space value its opener gave (machine.js), which never changes. Without one the
     // viewer is on this Mac.
     this.space = props()?.space ?? given?.space ?? null;
     // A viewer split off a conversation carries its opening (open-beside.js). Only
     // the first start of that opening changes the sent conversation (sent-conversation.js
-    // takeOpening), however often this copy starts again.
-    this.takeOpened(given);
+    // takeOpening), however often this copy starts again. A popup carries none and leaves
+    // the sent conversation alone.
+    if (!this.popup) this.takeOpened(given);
     // A viewer tab starts with an empty history, as every new copy does: back only returns
     // to files opened in this tab.
     this.show(given?.file ?? props()?.file, cx);
@@ -359,7 +362,8 @@ export default class SideViewer extends View {
           this.document.act(cx);
           continue;
         }
-        if (command !== "show") continue;
+        // A popup takes no request: the side viewer of a tab does (featuresOf).
+        if (command !== "show" || !this.features.requests) continue;
         const folder = `${appHome()}/data/side-viewer`;
         const request = await takeRequest(files, { folder, answered: this.answered, now: Date.now(), space: this.space, spaces: spaces() });
         if (!request) continue;
@@ -741,7 +745,7 @@ export default class SideViewer extends View {
   makeEditor(content, syntax, options) {
     const font = settings()?.font_family;
     const editor = EditorState.new({
-      value: shownText(this.edits, content.file, content.text), readonly: false, ...options,
+      value: shownText(this.edits, content.file, content.text), ...options, readonly: !this.features.edit,
       ...(content.language ? { language: content.language } : {}),
       ...(typeof font === "string" && font ? { font_family: font } : {}),
       syntax,
@@ -825,6 +829,7 @@ export default class SideViewer extends View {
   // A click on a checkbox in the rendering, at source line `line` (checkbox.js). A file
   // without edits is saved at once; with edits, the click joins them (edit-state.js).
   toggleCheckbox(line, cx) {
+    if (!this.features.checkbox) return;
     const content = this.content;
     const file = content.file;
     if (content.state !== "markdown" || !file) return;
@@ -900,7 +905,7 @@ export default class SideViewer extends View {
       cx.stop_propagation();
       return;
     }
-    if (event.keystroke === "cmd-s" && this.save(cx)) cx.stop_propagation();
+    if (this.features.edit && event.keystroke === "cmd-s" && this.save(cx)) cx.stop_propagation();
   }
 
   // The header's ×, and Esc, on a viewer popup.
@@ -1096,7 +1101,7 @@ export default class SideViewer extends View {
       onLink: (url) => this.document.post((cx) => this.followLink(url, cx)),
       takeCard: this.codeCards.drawing(part.from),
       images: this.images.forDocument(part.file),
-      onTerminal: (command) => this.document.post((cx) => this.insertIntoTerminal(command, cx)),
+      onTerminal: this.features.terminal ? (command) => this.document.post((cx) => this.insertIntoTerminal(command, cx)) : null,
       onCheckbox: (line) => this.document.post((cx) => this.toggleCheckbox(line, cx)),
       tr: this.words(),
     });
