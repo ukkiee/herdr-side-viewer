@@ -121,3 +121,9 @@ test("a file on this Mac keeps every header action", () => {
   assert.deepEqual(headerActions({ remote: false, newTab: true }), ["newTab", "defaultApp", "finder"]);
   assert.deepEqual(headerActions({ remote: false, newTab: false }), ["defaultApp", "finder"]);
 });
+
+test("a viewer popup's header ends with the close button, after the actions a file has", () => {
+  assert.deepEqual(headerActions({ remote: false, newTab: true, popup: true }), ["newTab", "defaultApp", "finder", "close"]);
+  assert.deepEqual(headerActions({ remote: true, newTab: true, popup: true }), ["newTab", "close"]);
+  assert.deepEqual(headerActions({ remote: true, newTab: false, popup: true }), ["close"]);
+});

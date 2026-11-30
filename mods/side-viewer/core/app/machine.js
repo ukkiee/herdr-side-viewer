@@ -78,6 +78,7 @@ export const FIND_HC = 'hc=$(command -v hc) || hc="$HOME/.local/bin/hc"';
 // The header's actions, left to right (header.js). "Open in the default app" and "Show in
 // Finder" act on this Mac, where a remote file is not, so a remote file has neither.
 // `newTab`: whether the content can open in a tab (views.js opensInTab).
-export function headerActions({ remote, newTab }) {
-  return [...(newTab ? ["newTab"] : []), ...(remote ? [] : ["defaultApp", "finder"])];
+// `popup`: whether the viewer is a viewer popup (viewer-popup.js), which ends with × to close it.
+export function headerActions({ remote, newTab, popup = false }) {
+  return [...(newTab ? ["newTab"] : []), ...(remote ? [] : ["defaultApp", "finder"]), ...(popup ? ["close"] : [])];
 }
