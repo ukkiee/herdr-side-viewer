@@ -274,8 +274,8 @@ The mod shows files, not agents, so it has no agent statuses.
     tab's props and no handoff; with a place found (the current tab's id, viewer-tab.js
     `placeAfter`), the tab is made with `focus: false`, then moved right after the current
     tab and shown (`placeNow`: in the click when `spaces()` lists the tab already, else
-    `placeTab` in a task), and only once both `tab.move` and `tab.select` ran does the popup
-    close. The current tab's index is looked up just before the move, so a tab closed before
+    `placeTab` in a task). The popup closes itself only after that: once both `tab.move` and
+    `tab.select` ran, or after the notification that they could not. The current tab's index is looked up just before the move, so a tab closed before
     it meanwhile does not shift the place. A `tab.move` or `tab.select` Herdr refuses, a
     current tab `spaces()` no longer lists, or a tab `spaces()` does not list within 3
     seconds, gives the notification `새 탭으로 넘어가지 못했어요` and then closes the popup,
@@ -284,10 +284,16 @@ The mod shows files, not agents, so it has no agent statuses.
     where Herdr put it. While a placing task runs, `새 탭으로 열기`, `옆에 두기`, `×` and
     Esc do nothing; the rest of the popup, `렌더링 | 원문` too, still works. A click beside
     the popup or the next popup still closes it: the popup's `close(cx)` (`popupExits`
-    `closed`) takes the placing over, and the placing task stops before its next `tab.move`
-    or `tab.select` (`placeTab` `stop`), so the tab is moved and shown once. It looks for
-    the tab for up to 200 ms and places it, else the notification comes and the tab stays
-    unshown.
+    `closed`) takes the placing over, and the placing task stops before its next try at
+    placing (`placeTab` `stop`), so the commands go out once. It looks for the tab for up to
+    200 ms and tries to place it. Just before `tab.move` and before `tab.select` it reads
+    `focused()` (`placeTab` `focused`, given only here): when the space and tab there are
+    not the clicked ones, or `focused()` is null, that command and the rest are not run, so a
+    tab the user picked after the popup went stays shown. That, a refused command, a current
+    tab no longer listed, or a tab not listed in time gives the notification, once, and the
+    tab stays unshown. A switch between the look and its command, with no wait between, is
+    not caught. While the popup is open, and for a side viewer's `새 탭으로 열기`, the
+    shown tab is not looked at.
     A refused `tab.new` keeps the popup and shows Herdr's words in a notification. Without a
     place the tab opens where Herdr puts it and the popup closes.
   - One popup: as it starts, a popup closes the overlay id in shared state `side-viewer.popup`
@@ -980,8 +986,11 @@ Remote machines and the path picker:
   meanwhile (`popupExits`). A click outside the popup, and the next popup, still close it
   then: the placing task is cancelled, and the popup's `close(cx)`, which Herdr gives at
   most 250 ms, takes the placing over and looks for the tab for 200 ms and places it; the
-  placing task, should it still wake, stops before its next `tab.move` or `tab.select`. A
-  tab `spaces()` lists only later stays where Herdr put it, unshown, with the notification. The new viewer tab cannot
+  placing task, should it still wake, stops before its next try at placing. With the popup
+  gone the user may pick another tab meanwhile, so `close(cx)` checks `focused()` just
+  before `tab.move` and before `tab.select` and runs neither once the clicked tab is no
+  longer the shown one, with the notification instead. A tab `spaces()` lists only later
+  stays where Herdr put it, unshown, with the notification. The new viewer tab cannot
   place itself: a copy starts the first time it shows, and an unshown tab has not shown.
 - Herdr's Esc closes the top dialog, but the editor of a popup's source or code view may keep
   the key, so the viewer closes the popup on Esc as well.
@@ -1509,8 +1518,10 @@ close any first. Have the conversation print the absolute paths of the repositor
 `docs/samples/markdown-sample.md` and `docs/samples/code-sample.md`, of
 `~/side-viewer-check/markdown-sample.md` and `~/side-viewer-check/main.js`, of a `.txt`
 file, and `/tmp/side-viewer-nope.md`, each followed by a space or the end of the line. The
-popup's own handling of a side viewer that takes no request within 0.4 s, and of a popup or
-tab move Herdr refuses, is checked by open-file.test.mjs and viewer-popup.test.mjs, not here.
+popup's own handling of a side viewer that takes no request within 0.4 s, of a popup or
+tab move Herdr refuses, and of a tab the user picks after a popup went while its new tab was
+being placed, is checked by open-file.test.mjs, viewer-popup.test.mjs and viewer-tab.test.mjs,
+not here.
 
 66. Opening and closing. Cmd-click the repository's `markdown-sample.md`: the pane count
     stays, and a dialog shows in the middle of the window, about 0.8 of its width and height,

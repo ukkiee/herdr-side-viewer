@@ -136,8 +136,10 @@ are. Herdr does not keep it: after a restart it is gone.
   nothing; the rest of the popup, such as the `Rendered | Source` switch, still works. When the tab can't be moved
   or shown, a notification says `Couldn't switch to the new tab` and then the popup closes;
   the tab is still open, so pick it from the tab bar. Each click opens one tab. A click beside
-  the popup, or a new popup, still closes it meanwhile: the tab is then moved and shown once
-  if Herdr lists it within about 0.2 s, else it stays unshown and the same notification comes.
+  the popup, or a new popup, still closes it meanwhile: when Herdr lists the tab within about
+  0.2 s, it is moved and shown then, unless you have switched to another tab by then, which
+  stays shown. If that fails, you switched, or the tab isn't listed in time, the tab stays
+  unshown and the same notification comes.
 - **From the top.** A viewer you keep beside or open in a new tab starts at the top of the
   document, rendered.
 - **One popup at a time.** A new popup closes the one shown before. `cmd-o` over a popup
