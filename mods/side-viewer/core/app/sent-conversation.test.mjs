@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { CONVERSATIONS_KEY, OPENINGS_KEY, OPENINGS_KEPT, rememberConversation, forgetConversation, sentConversation, takeOpening, forgottenTabOf, afterStart, afterRequest } from "./sent-conversation.js";
 import { shellFolder } from "./terminal-insert.js";
 import { conversationOf } from "./path-picker.js";
+import { popupProps } from "./viewer-popup.js";
 
 // Herdr's panes(): a terminal pane, or a mod pane (terminal null).
 const terminalPane = (pane, tab, terminal, cwd) => ({ pane, tab, terminal, cwd, status: null, program: { key: "shell", agent: false, shell: true } });
@@ -383,4 +384,16 @@ test("a copy whose opening is still without a tab fills it on the first request 
   assert.deepEqual(seen.conversations, { tab1: "p2" });
   const moved = [terminalPane("p1", "tab2", "t1", "/work/a"), ...T_PANES.slice(1)];
   assert.deepEqual(sent(seen, "p2", moved).openings, seen.openings);
+});
+
+test("a viewer popup's start leaves the sent conversations and the openings taken as they were", () => {
+  const popup = popupProps({ file: "/work/a/plan.md", space: "s1", conversation: "p2" });
+  // The focus on p2 in tab1: a start that took an opening would remember p2, or forget tab1.
+  const startPopup = (state, props) => afterStart({ given: popup, props, focused: { tab: "tab1", pane: "p2" }, panes: PANES, spaces: SPACES, ...state });
+  const before = { conversations: { tab1: "p1", tab2: "p4" }, openings: [{ id: "1700000000-1", tab: "tab1" }] };
+  // props() of a copy Herdr shows as an overlay carries the overlay's id as well.
+  for (const props of [popup, { ...popup, overlay: "o1" }]) {
+    assert.deepEqual(startPopup(before, props), { ...before, unfilled: null });
+    assert.deepEqual(startPopup(EMPTY, props), { ...EMPTY, unfilled: null });
+  }
 });
