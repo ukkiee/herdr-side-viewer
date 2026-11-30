@@ -281,3 +281,92 @@ for (const first of ["closed()", "the placing task"]) {
     assert.ok(!names(host).includes("notify") && !names(host).includes("close"), names(host).join());
   });
 }
+
+
+// The tab the user is on, for a host's focused(): tab.select shows the tab it names, and pick()
+// stands for the user picking a tab.
+function showing(host, tab = "t1") {
+  let shown = { space: "s1", tab };
+  host.focused = () => shown;
+  const run = host.run;
+  host.run = (command, args) => {
+    run(command, args);
+    if (command === "tab.select") shown = { space: "s1", tab: args.id };
+  };
+  return { pick: (picked) => { shown = picked ? { space: "s1", tab: picked } : null; }, shown: () => shown?.tab ?? null };
+}
+
+for (const first of ["closed()", "the placing task"]) {
+  for (const picked of ["t2", null]) {
+    test(`a tab the user picks after the popup went stays picked: closed() moves and shows nothing and says so once (${first} wakes first, picked ${picked})`, async () => {
+      const host = exitsHost({ never: true });
+      const user = showing(host);
+      const exits = popupExits(host);
+      const task = sleeper();
+      const closing = sleeper();
+      const placing = exits.toTab(FILE, "s1")(task.sleep);
+      await new Promise((settle) => setTimeout(settle, 0));
+      const goes = exits.closed(closing.sleep);
+      await new Promise((settle) => setTimeout(settle, 0));
+      host.opts.never = false;
+      // The user picks a tab before closed() wakes; with the placing task first, after that
+      // task woke and stopped.
+      if (first === "closed()") {
+        user.pick(picked);
+        await closing.wakeAll();
+        await task.wakeAll();
+      } else {
+        await task.wakeAll();
+        assert.deepEqual(names(host), ["tab.new"]);
+        user.pick(picked);
+        await closing.wakeAll();
+      }
+      await Promise.all([placing, goes]);
+      assert.deepEqual(names(host), ["tab.new", "notify"]);
+      assert.equal(user.shown(), picked);
+    });
+  }
+}
+
+test("a tab the user picks between closed()'s tab.move and tab.select stays picked: no tab.select, one notification", async () => {
+  const host = exitsHost({ lag: 1 });
+  const user = showing(host);
+  const run = host.run;
+  host.run = (command, args) => {
+    run(command, args);
+    if (command === "tab.move") user.pick("t2");
+  };
+  const exits = popupExits(host);
+  exits.toTab(FILE, "s1");
+  await exits.closed(instantly);
+  assert.deepEqual(names(host), ["tab.new", "tab.move", "notify"]);
+  assert.equal(user.shown(), "t2");
+});
+
+test("closed() still places the tab when the user stayed on the clicked tab", async () => {
+  const host = exitsHost({ lag: 1 });
+  const user = showing(host);
+  const exits = popupExits(host);
+  exits.toTab(FILE, "s1");
+  await exits.closed(instantly);
+  assert.deepEqual(names(host), ["tab.new", "tab.move", "tab.select"]);
+  assert.equal(user.shown(), "t9");
+});
+
+test("while the popup is open, its placing does not look at the shown tab: in the click and in the task the tab is placed", async () => {
+  const inClick = exitsHost();
+  const clickUser = showing(inClick);
+  const run = inClick.run;
+  inClick.run = (command, args) => {
+    run(command, args);
+    if (command === "tab.new") clickUser.pick("t2");
+  };
+  assert.equal(popupExits(inClick).toTab(FILE, "s1"), null);
+  assert.deepEqual(names(inClick), ["tab.new", "tab.move", "tab.select", "close"]);
+  const inTask = exitsHost({ lag: 1 });
+  const taskUser = showing(inTask);
+  const placing = popupExits(inTask).toTab(FILE, "s1");
+  taskUser.pick("t2");
+  await placing(instantly);
+  assert.deepEqual(names(inTask), ["tab.new", "tab.move", "tab.select", "close"]);
+});

@@ -102,9 +102,8 @@ const CLOSING_WAIT_MS = 200;
 export function popupExits(host) {
   // The tab being placed: { file, before, place }, or null.
   let placing = null;
-  // Whether closed() took the placing over: the placing task then stops before its next
-  // tab.move or tab.select, so the tab is moved and shown once and a tab the user picked
-  // after that stays picked.
+  // Whether closed() took the placing over: the placing task then stops before its next try
+  // at placing (placeTab stop), so only closed() runs tab.move and tab.select from then on.
   let gone = false;
   // The notification goes out first: closing cancels this copy's tasks.
   const settled = (result, file) => {
@@ -171,14 +170,16 @@ export function popupExits(host) {
     },
     // The popup went while its new tab was being placed: a click beside it or the next popup
     // closed it, and its tasks are about to be cancelled. Takes the placing over: places the
-    // tab in the time a closing copy has, else says it is not shown. Does nothing when no
-    // placing runs.
+    // tab in the time a closing copy has, else says it is not shown. With the popup gone the
+    // user may pick another tab meanwhile, so focused() is looked at just before tab.move and
+    // before tab.select (placeNow "left"): on another tab, or none, neither runs from there on
+    // and the notification says the tab is not shown. Does nothing when no placing runs.
     //   sleep(ms): waits, as the closing copy's cx.sleep
     async closed(sleep) {
       if (!placing || gone) return;
       gone = true;
       const job = placing;
-      const result = await placeTab({ spaces: host.spaces, run: host.run, sleep }, { ...job, wait: CLOSING_WAIT_MS });
+      const result = await placeTab({ spaces: host.spaces, run: host.run, sleep, focused: host.focused }, { ...job, wait: CLOSING_WAIT_MS });
       if (result !== "placed") host.notify(unplacedNotice(job.file, host.words()));
     },
   };

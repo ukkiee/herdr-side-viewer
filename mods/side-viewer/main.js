@@ -884,8 +884,9 @@ export default class SideViewer extends View {
   }
 
   // Herdr's last call to a copy that goes. A viewer popup that a click beside it or the next
-  // popup closed while its new tab was being placed places that tab now (viewer-popup.js
-  // closed()), as the placing task is cancelled after this.
+  // popup closed while its new tab was being placed places that tab now, or says it could not,
+  // as when the user is on another tab by then (viewer-popup.js closed()): the placing task is
+  // cancelled after this.
   async close(cx) {
     await this.exits?.closed((ms) => cx.sleep(ms));
   }
