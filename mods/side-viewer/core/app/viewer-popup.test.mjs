@@ -2,7 +2,7 @@
 // without Herdr.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { popupProps, popupOf, popupOverlay, besideSplit, featuresOf } from "./viewer-popup.js";
+import { popupProps, popupOf, popupOverlay, besideSplit, featuresOf, popupToClose } from "./viewer-popup.js";
 import { tabProps } from "./viewer-tab.js";
 import { pickedSplit } from "./path-picker.js";
 
@@ -64,4 +64,8 @@ test("a viewer beside a conversation and a viewer tab still edit, save checkbox 
   for (const props of [split, tabProps({ file: FILE, handoff: null }), null]) {
     assert.deepEqual(featuresOf(props), { edit: true, checkbox: true, terminal: true, requests: true, beside: false, close: false }, JSON.stringify(props));
   }
+});
+
+test("a popup that opens while another is shown closes that one: shared state holds another overlay's id", () => {
+  assert.equal(popupToClose({ shown: "o4", own: "o7" }), "o4");
 });
