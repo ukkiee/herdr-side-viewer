@@ -104,9 +104,13 @@ const PLACE_STEP_MS = 50;
 // spaces() of this moment. tab.new returns nothing and puts the tab where Herdr puts new tabs,
 // so the tab is found by comparing the space's tabs (newTabOf). Says "placed" once tab.move and
 // tab.select both ran, "refused" when Herdr refused either, "missing" when the tab it goes
-// after is no longer listed, and null while `now` does not list the new tab yet.
-//   run: Herdr's run; before: spaces() before tab.new; place: placeAfter's
-export function placeNow(now, run, { before, place }) {
+// after is no longer listed, "left" when `focused` is given and, just before tab.move or
+// tab.select, no longer names the space and tab of `place` (that command and the rest are
+// not run), and null while `now` does not list the new tab yet.
+//   run: Herdr's run; before: spaces() before tab.new; place: placeAfter's; focused: Herdr's
+//   focused, given only where the user may have picked another tab since the click (a viewer
+//   popup that has gone); without it the shown tab is not looked at
+export function placeNow(now, run, { before, place, focused = null }) {
   const id = newTabOf(before, now, place.space);
   if (!id) return null;
   const tabs = (now ?? []).find((s) => s.id === place.space)?.tabs ?? [];
@@ -116,8 +120,15 @@ export function placeNow(now, run, { before, place }) {
   // gap there as it moves, so it takes that tab's index.
   const own = tabs.find((t) => t.id === id);
   const index = own.index < after.index ? after.index : after.index + 1;
+  const stays = () => {
+    if (!focused) return true;
+    const shown = focused();
+    return shown?.space === place.space && shown?.tab === place.tab;
+  };
   try {
+    if (!stays()) return "left";
     run("tab.move", { id, index });
+    if (!stays()) return "left";
     run("tab.select", { id });
   } catch {
     return "refused";
@@ -129,11 +140,12 @@ export function placeNow(now, run, { before, place }) {
 // Resolves what placeNow said, or "missing" when spaces() never listed the new tab, or null
 // when `stop()` turned true while it slept: another task took the placing over, and this one
 // runs no tab.move or tab.select after that.
-//   host: Herdr's spaces and run, and a sleep(ms); before, place: as placeNow's
-export async function placeTab({ spaces, run, sleep }, { before, place, wait = PLACE_WAIT_MS, stop = () => false }) {
+//   host: Herdr's spaces and run, a sleep(ms), and focused only when placeNow is to look at
+//   the shown tab; before, place: as placeNow's
+export async function placeTab({ spaces, run, sleep, focused }, { before, place, wait = PLACE_WAIT_MS, stop = () => false }) {
   for (let waited = 0; waited <= wait; waited += PLACE_STEP_MS) {
     if (stop()) return null;
-    const placed = placeNow(spaces(), run, { before, place });
+    const placed = placeNow(spaces(), run, { before, place, focused });
     if (placed) return placed;
     if (waited + PLACE_STEP_MS <= wait) await sleep(PLACE_STEP_MS);
   }
@@ -141,8 +153,8 @@ export async function placeTab({ spaces, run, sleep }, { before, place, wait = P
 }
 
 // The notify() that says the new tab of `file` was made but could not be moved after this
-// viewer's tab and shown: spaces() never listed it or no longer listed this viewer's tab, or
-// Herdr refused to move or show it. It names no place for the tab: a refused tab.select
+// viewer's tab and shown: spaces() never listed it or no longer listed this viewer's tab,
+// Herdr refused to move or show it, or the user was on another tab by then ("left"). It names no place for the tab: a refused tab.select
 // leaves it moved already, a refused tab.move where Herdr put it.
 // Worded by tr (i18n.js).
 export function unplacedNotice(file, tr) {

@@ -205,3 +205,56 @@ test("placeTab looks for the new tab only as long as it is given", async () => {
   assert.ok(waited <= 250, String(waited));
   assert.ok(asked <= 5, String(asked));
 });
+
+
+// A host whose focused() names the tab the user is on; `switchOn` names a command after which
+// the user is on another tab.
+function guardedHost({ focus = { space: "s1", tab: "t1" }, switchOn = null } = {}) {
+  const ran = [];
+  let shown = focus;
+  return {
+    ran,
+    pick: (tab) => { shown = tab ? { space: "s1", tab } : null; },
+    spaces: () => [space("s1", [tab("t1", 1), tab("t2", 2), tab("t9", 3)])],
+    run: (command, args) => {
+      ran.push([command, args]);
+      if (command === switchOn) shown = { space: "s1", tab: "t2" };
+    },
+    focused: () => shown,
+    sleep: async () => {},
+  };
+}
+const GUARDED = { before: [space("s1", [tab("t1", 1), tab("t2", 2)])], place: { space: "s1", tab: "t1" } };
+
+test("given focused(), placeTab places the tab while the clicked tab is still the shown one", async () => {
+  const host = guardedHost();
+  assert.equal(await placeTab(host, GUARDED), "placed");
+  assert.deepEqual(host.ran, [["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }]]);
+});
+
+test("given focused(), placeTab runs neither command once the user is on another tab, or on none, and says the tab is left", async () => {
+  for (const picked of ["t2", null]) {
+    const host = guardedHost();
+    host.pick(picked);
+    assert.equal(await placeTab(host, GUARDED), "left", String(picked));
+    assert.deepEqual(host.ran, [], String(picked));
+  }
+  const elsewhere = guardedHost({ focus: { space: "s2", tab: "t1" } });
+  assert.equal(await placeTab(elsewhere, GUARDED), "left");
+  assert.deepEqual(elsewhere.ran, []);
+});
+
+test("given focused(), placeTab looks again before tab.select: a tab the user picked after the move stays picked", async () => {
+  const host = guardedHost({ switchOn: "tab.move" });
+  assert.equal(await placeTab(host, GUARDED), "left");
+  assert.deepEqual(host.ran, [["tab.move", { id: "t9", index: 2 }]]);
+  assert.deepEqual(host.focused(), { space: "s1", tab: "t2" });
+});
+
+test("without focused(), placeTab places the tab whichever tab is shown, as a side viewer's new tab does", async () => {
+  const host = guardedHost();
+  host.pick("t2");
+  delete host.focused;
+  assert.equal(await placeTab(host, GUARDED), "placed");
+  assert.deepEqual(host.ran, [["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }]]);
+});
