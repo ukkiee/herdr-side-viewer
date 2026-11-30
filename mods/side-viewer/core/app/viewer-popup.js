@@ -3,6 +3,8 @@
 // No Herdr imports, so it runs under `node --test`; open-beside.js opens it and main.js
 // becomes it.
 
+import { pickedSplit } from "./path-picker.js";
+
 // The props of a viewer popup. `space` is the conversation's space value (machine.js), so the
 // popup reads from that machine. `conversation` is the clicked conversation's pane address as
 // panes() gives it, or null for a click from no pane. Overlay props are not stored (the popup
@@ -23,4 +25,16 @@ export function popupOf(props) {
 // its width and height. Esc and a click beside a dialog close it.
 export function popupOverlay({ file, space, conversation }) {
   return { mod: "side-viewer", kind: "dialog", width: 0.8, height: 0.8, props: popupProps({ file, space, conversation }) };
+}
+
+// The pane.split "Keep beside" asks for: the split a cmd-click made before there were popups
+// (path-picker.js pickedSplit), right of the popup's conversation, for the file the popup shows
+// now, with a new opening id so the new viewer remembers that conversation as its tab's sent
+// conversation (sent-conversation.js takeOpening). Null without a conversation, or once its pane
+// is gone from `panes` (Herdr's panes()): a split of a missing pane would not land beside it.
+//   now: milliseconds; random: in [0, 1), as Math.random() gives
+export function besideSplit({ file, space, conversation }, { panes, now, random }) {
+  if (!conversation || !(panes ?? []).some((p) => p.pane === conversation)) return null;
+  const id = `${Math.floor(now / 1000)}-beside-${Math.floor(random * 1e9)}`;
+  return pickedSplit({ file, space, conversation, id });
 }

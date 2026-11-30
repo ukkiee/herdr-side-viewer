@@ -2,8 +2,9 @@
 // without Herdr.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { popupProps, popupOf, popupOverlay } from "./viewer-popup.js";
+import { popupProps, popupOf, popupOverlay, besideSplit } from "./viewer-popup.js";
 import { tabProps } from "./viewer-tab.js";
+import { pickedSplit } from "./path-picker.js";
 
 const FILE = "/work/notes/plan.md";
 
@@ -24,4 +25,30 @@ test("the props of a viewer beside a conversation, a viewer tab or the path pick
 test("a popup opens as a dialog in the middle of the window, 0.8 of its width and height, with the popup's props", () => {
   const pick = { file: FILE, space: "s3", conversation: "studio/p7" };
   assert.deepEqual(popupOverlay(pick), { mod: "side-viewer", kind: "dialog", width: 0.8, height: 0.8, props: { popup: true, file: FILE, space: "s3", conversation: "studio/p7" } });
+});
+
+// panes() while the clicked conversation is still open.
+const PANES = [{ pane: "studio/p7", tab: "tb1", mod: undefined }, { pane: "studio/p9", tab: "tb2" }];
+const POPUP = { file: FILE, space: "s3", conversation: "studio/p7" };
+const NOW = 1764500000000;
+
+test("keep beside splits the popup's conversation as a cmd-click split it, for the shown file, with a new opening id", () => {
+  const split = besideSplit(POPUP, { panes: PANES, now: NOW, random: 0.5 });
+  const id = "1764500000-beside-500000000";
+  assert.deepEqual(split, pickedSplit({ file: FILE, space: "s3", conversation: "studio/p7", id }));
+  assert.deepEqual(split, { pane: "studio/p7", direction: "right", mod: "side-viewer", props: { file: FILE, space: "s3", conversation: "p7", id } });
+  // The file a link inside the popup went on to is the one kept beside.
+  assert.equal(besideSplit({ ...POPUP, file: "/work/notes/other.md" }, { panes: PANES, now: NOW, random: 0.5 }).props.file, "/work/notes/other.md");
+});
+
+test("each keep beside is an opening of its own, with an id a viewer takes (sent-conversation.js)", () => {
+  const ids = [[NOW, 0.5], [NOW, 0.25], [NOW + 1000, 0.5]].map(([now, random]) => besideSplit(POPUP, { panes: PANES, now, random }).props.id);
+  assert.equal(new Set(ids).size, 3);
+  for (const id of ids) assert.match(id, /^[A-Za-z0-9_-]+$/);
+});
+
+test("a popup from no conversation pane, or whose conversation pane has closed, has nothing to split beside", () => {
+  assert.equal(besideSplit({ ...POPUP, conversation: null }, { panes: PANES, now: NOW, random: 0.5 }), null);
+  assert.equal(besideSplit(POPUP, { panes: [{ pane: "studio/p9", tab: "tb2" }], now: NOW, random: 0.5 }), null);
+  assert.equal(besideSplit(POPUP, { panes: [], now: NOW, random: 0.5 }), null);
 });
