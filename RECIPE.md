@@ -271,14 +271,21 @@ The mod shows files, not agents, so it has no agent statuses.
     open with the notification `옆에 둘 수 없어요` / `대화 pane이 닫혀서 그 옆에 열 수 없어요.
     팝업은 그대로 둘게요.` (warning). Without a conversation the header has no `옆에 두기`.
   - `새 탭으로 열기` (`toTab`): `tab.new` runs in the click itself, with the viewer
-    tab's props and no handoff; with a place found, the tab is made with `focus: false`, moved
-    after the current tab and shown (viewer-tab.js `placeTab`), and only once both
-    `tab.move` and `tab.select` ran does the popup close. A `tab.move` or `tab.select`
-    Herdr refuses, or a tab `spaces()` does not list within 3 seconds, keeps the popup with
-    the notification `새 탭으로 넘어가지 못했어요`. While the tab is being placed,
-    `새 탭으로 열기`, `옆에 두기`, `×` and Esc do nothing. A refused `tab.new` keeps the
-    popup and shows Herdr's words in a notification. Without a place the tab opens where
-    Herdr puts it and the popup closes.
+    tab's props and no handoff; with a place found (the current tab's id, viewer-tab.js
+    `placeAfter`), the tab is made with `focus: false`, then moved right after the current
+    tab and shown (`placeNow`: in the click when `spaces()` lists the tab already, else
+    `placeTab` in a task), and only once both `tab.move` and `tab.select` ran does the popup
+    close. The current tab's index is looked up just before the move, so a tab closed before
+    it meanwhile does not shift the place. A `tab.move` or `tab.select` Herdr refuses, a
+    current tab `spaces()` no longer lists, or a tab `spaces()` does not list within 3
+    seconds, keeps the popup with the notification `새 탭으로 넘어가지 못했어요`; `새 탭으로
+    열기` again then places that same tab, so a popup makes one tab per file. While a placing
+    task runs, `새 탭으로 열기`, `옆에 두기`, `×` and Esc do nothing; the rest of the popup,
+    `렌더링 | 원문` too, still works. A click beside the popup or the next popup still closes
+    it: the popup's `close(cx)` (`popupExits` `closed`) looks for the tab for up to 200 ms
+    and places it, else the notification comes and the tab stays unshown where Herdr put it.
+    A refused `tab.new` keeps the popup and shows Herdr's words in a notification. Without a
+    place the tab opens where Herdr puts it and the popup closes.
   - One popup: as it starts, a popup closes the overlay id in shared state `side-viewer.popup`
     when it is another's (`popupToClose`), then writes its own id there (only when it
     changes). A start again with its own id there closes nothing.
@@ -482,7 +489,8 @@ The mod shows files, not agents, so it has no agent statuses.
   "side-viewer", props: {file, viewerTab: true, handoff?, space?}}` (the viewer's space
   value, so the tab reads from the same machine), finds the new tab by comparing
   `spaces()` (every 50 ms with `cx.sleep`, up to 3 seconds), then `tab.move` right after the
-  viewer's tab and `tab.select` (viewer-tab.js `placeTab`). Not found by then: a notification
+  viewer's tab, whose index is looked up just before the move, and `tab.select` (viewer-tab.js
+  `placeTab`). Not found by then, or the viewer's tab no longer listed: a notification
   `새 탭으로 넘어가지 못했어요` names the tab. Every click makes a tab. Unsaved edits go to `handoff-<id>.json` in the data
   folder, its id in the props; the new tab reads and deletes it (ignoring one older than 60
   seconds) and the viewer that opened it drops the edits. A viewer tab renames its tab
@@ -550,13 +558,16 @@ The mod shows files, not agents, so it has no agent statuses.
     notices), `sent-conversation.js` (the shared-state keys `side-viewer.conversations` and
     `side-viewer.openings`; taking an opening once, remembering, forgetting and finding a
     tab's sent conversation), `viewer-tab.js` (props, handoff file, tab placement and name),
+    `open-file.js` (opening a file for a cmd-click and a pick, `openFile`: the order of the
+    request, the wait for an answer and the viewer popup, run with Herdr's functions it is
+    given),
     `machine.js` (the space value, the viewer's machine, the existence and home commands and
     their answers, `FIND_HC`, the header's actions), `path-picker.js` (candidates from
     terminal text, `CHECK_LIMIT` 200 and `PICK_LIMIT` 30, the filter, the conversation to
     read, where a pick opens: the tab's side viewer or a viewer popup), `viewer-popup.js`
     (a viewer popup's props and overlay, the split of `옆에 두기` and its failure notice, what
     each kind of viewer can do (`featuresOf`), the shared-state key `side-viewer.popup` and
-    the popup to close).
+    the popup to close, and its ways out, `popupExits`).
   - `core/ports/`, what an answer or a refusal from outside means: `remote-results.js`
     (`cksum` marks, refusal kinds, `unavailable`, remote save failures), `write-refusal.js`
     (a refused `writeTextFile` on this Mac: changed, permission, large or other).
@@ -581,8 +592,8 @@ The mod shows files, not agents, so it has no agent statuses.
   handler and the screens call. `file-access.js` is every touch of the shown files:
   `accessOf(machine)` gives one access per machine with `read`, `run`, `exists`, `home`,
   `mark` (`cksum`), `copy` (picture bytes), `key` (copy names) and `write` (saves, this
-  Mac's and another machine's). `open-beside.js` opens a file for a cmd-click and a pick
-  (the request, the wait for an answer, the viewer popup),
+  Mac's and another machine's). `open-beside.js` hands Herdr's functions to
+  core/app/open-file.js `openFile`, which opens a file for a cmd-click and a pick,
   `markdown-image-loader.js` makes the copies of pictures in markdown, and `shell-pane.js`
   runs `>_`.
 - Import direction, `adapters/in` → `core` ← `adapters/out`, checked by oxlint
@@ -591,7 +602,12 @@ The mod shows files, not agents, so it has no agent statuses.
   `domain/` imports only `domain/`, `i18n/` and `ports/`, `app/` any of `core/`, and
   `ports/` and `i18n/` only their own folder. `adapters/in/logic/` imports only `core/` and
   `logic/`. `core/` and `adapters/in/logic/` import no bare name (`herdr`, `gpui-*`,
-  `node:*`, `fs/promises`): they do no I/O, and the tests load them without Herdr. Nothing
+  `node:*`, `fs/promises`): they reach no file, command or Herdr of their own, and the tests
+  load them without Herdr. Three `core/app/` functions decide the order of Herdr calls and
+  get the calls as an argument, `host`: `openFile` (open-file.js; `open-beside.js` gives it
+  Herdr's reads, writes, `exec` and `openOverlay`), `popupExits` (viewer-popup.js) and
+  `placeTab` (viewer-tab.js; `main.js` gives both Herdr's `run`, `spaces` and the rest).
+  The caller runs them, so the file access and the commands are its; the tests give stand-ins. Nothing
   imports a root file (`main.js`, `link.js`). The lint also fails an import cycle
   (`import/no-cycle`, which covers the `*.test.mjs` files too; the folder rules leave them
   out). Each folder's import rules sit whole in one override: a later override that sets the
@@ -952,12 +968,15 @@ Remote machines and the path picker:
 - `cmd-o` over a viewer popup opens the path picker on top of it and leaves the popup open.
   A pick that opens a new popup closes the old one through `side-viewer.popup`.
 - A closed overlay's tasks are cancelled, so a viewer popup closes itself last: after
-  `pane.split` for `옆에 두기`, and for `새 탭으로 열기` after `placeTab` has moved and
-  shown the tab. `tab.new` runs in the click, not in a task. The tab is made unshown
-  (`focus: false`) so the popup stays over the tab it was opened in until then, and the
-  popup's ways out do nothing meanwhile (`popupExits`). A click outside the popup is
-  Herdr's and still closes it then: the placing is cancelled, and the new tab stays where
-  Herdr put it, unshown.
+  `pane.split` for `옆에 두기`, and for `새 탭으로 열기` after the tab has been moved and
+  shown. `tab.new` runs in the click, not in a task, and the tab is placed in the click too
+  when `spaces()` lists it already. The tab is made unshown (`focus: false`) so the popup
+  stays over the tab it was opened in until then, and the popup's ways out do nothing
+  meanwhile (`popupExits`). A click outside the popup, and the next popup, still close it
+  then: the placing task is cancelled, and the popup's `close(cx)`, which Herdr gives at
+  most 250 ms, looks for the tab for 200 ms and places it. A tab `spaces()` lists only
+  later stays where Herdr put it, unshown, with the notification. The new viewer tab cannot
+  place itself: a copy starts the first time it shows, and an unshown tab has not shown.
 - Herdr's Esc closes the top dialog, but the editor of a popup's source or code view may keep
   the key, so the viewer closes the popup on Esc as well.
 - `herdr.d.ts` does not say what `closeOverlay` does with another mod copy's id or one
@@ -1526,7 +1545,9 @@ tab move Herdr refuses, is checked by open-file.test.mjs and viewer-popup.test.m
 74. New tab. Cmd-click the repository's `markdown-sample.md`, click `원문` and scroll down,
     then `새 탭으로 열기`: a tab named `markdown-sample.md` opens right after the current
     one and shows, with the document rendered from the top, and the popup is gone. Again,
-    and click `새 탭으로 열기` twice quickly: one tab opens. Close the tabs.
+    and click `새 탭으로 열기` twice quickly: one tab opens. Again from a tab that is not the
+    first one, with tabs after it: the new tab lands right after the current one. Close the
+    tabs.
 75. No conversation. In a layout with a terminal block (a terminal drawn without a pane),
     with no side viewer on screen, cmd-click a markdown path there: a viewer popup with no
     `옆에 두기`. With a side viewer showing in that space, one the layout placed too, the

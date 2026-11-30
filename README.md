@@ -132,9 +132,13 @@ are. Herdr does not keep it: after a restart it is gone.
   the popup stays.
 - **`Open in New Tab`** opens the same viewer tab as a side viewer's button (see
   [Open in a new tab](#open-in-a-new-tab)), and the popup closes once the tab is right after
-  the current one and shown. Until then the popup's buttons and Esc do nothing. When the tab
-  can't be moved or shown, a notification says `Couldn't switch to the new tab` and the
-  popup stays; the tab is still open, where Herdr put it.
+  the current one and shown. Until then `Open in New Tab`, `Keep Beside`, `×` and Esc do
+  nothing; the rest of the popup, such as the `Rendered | Source` switch, still works. When the tab can't be moved
+  or shown, a notification says `Couldn't switch to the new tab` and the popup stays; the
+  tab is still open, where Herdr put it, and `Open in New Tab` again moves that same tab
+  rather than opening another. A click beside the popup, or a new popup, still closes it
+  meanwhile: the tab is then moved and shown if Herdr lists it within about 0.2 s, else it
+  stays where Herdr put it, unshown, and the same notification comes.
 - **From the top.** A viewer you keep beside or open in a new tab starts at the top of the
   document, rendered.
 - **One popup at a time.** A new popup closes the one shown before. `cmd-o` over a popup
