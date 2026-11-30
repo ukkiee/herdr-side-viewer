@@ -4,6 +4,7 @@
 // becomes it.
 
 import { pickedSplit } from "./path-picker.js";
+import { wordsOf } from "../i18n/i18n.js";
 
 // The props of a viewer popup. `space` is the conversation's space value (machine.js), so the
 // popup reads from that machine. `conversation` is the clicked conversation's pane address as
@@ -37,4 +38,11 @@ export function besideSplit({ file, space, conversation }, { panes, now, random 
   if (!conversation || !(panes ?? []).some((p) => p.pane === conversation)) return null;
   const id = `${Math.floor(now / 1000)}-beside-${Math.floor(random * 1e9)}`;
   return pickedSplit({ file, space, conversation, id });
+}
+
+// The notify() that says keep beside found no conversation pane to split: it closed while the
+// popup was open, or Herdr refused the split. The popup stays. Worded by tr (i18n.js).
+export function besideFailedNotice(tr) {
+  const words = wordsOf(tr);
+  return { title: words("alerts.besideFailedTitle"), body: words("alerts.besideFailedBody"), level: "warning" };
 }

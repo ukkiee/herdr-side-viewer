@@ -6,6 +6,7 @@
 export const en = {
   "header.rendered": "Rendered",
   "header.source": "Source",
+  "header.beside": "Keep Beside",
   "header.newTab": "Open in New Tab",
   "header.defaultApp": "Open in Default App",
   "header.finder": "Show in Finder",
@@ -28,6 +29,7 @@ export const en = {
 export const ko = {
   "header.rendered": "렌더링",
   "header.source": "원문",
+  "header.beside": "옆에 두기",
   "header.newTab": "새 탭으로 열기",
   "header.defaultApp": "기본 앱으로 열기",
   "header.finder": "Finder에서 보기",
