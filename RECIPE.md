@@ -1014,17 +1014,19 @@ its relative path with ` 파일.` after a space, and a bare file name, `RECIPE.m
 2. `herdr-app status` names the layout in use, and that layout's file under
    `~/.config/herdr-app/layouts/` has `"side-viewer"` in its root `"link_handlers"` (Herdr
    adds it the first time it sees the mod on that layout).
-3. With no side viewer in the tab, cmd-click the markdown path: a pane appears to the right
-   of the clicked conversation with the document rendered, the file name and folder in the
-   header. Close it and do the same for the relative path, the line-number path (shown from
-   the top), the `~/` path and the code-formatted path.
+3. With no side viewer in the tab, cmd-click the markdown path: no pane is added, and a
+   viewer popup shows the document rendered, the file name and folder in its header. Press
+   Esc and do the same for the relative path, the line-number path (shown from the top), the
+   `~/` path and the code-formatted path. On the last popup click `옆에 두기`: a pane
+   appears to the right of the clicked conversation with that file, and the popup is gone.
 4. Cmd-click the code path with the viewer showing: the pane count stays, the content
    becomes the code with line numbers and syntax colors, in an editor you can type in (step
    18). `←` appears; clicking it shows the markdown again, and `←` is gone.
 5. Cmd-click the image path: the picture shows in the same viewer, no wider than the pane,
    and shrinks as the pane is narrowed. A `.log` or `.csv` file shows as code without
    colors.
-6. In another tab without a viewer, cmd-click a path: a new pane appears in that tab.
+6. In another tab without a viewer, cmd-click a path: a viewer popup shows it, and that
+   tab's pane count stays. Esc.
 7. Clicks that pass, with the viewer showing. The `.txt` path opens in its default app, and
    the viewer does not change. `/tmp/side-viewer-nope.md`: no side viewer opens or changes.
    The path with `를` stuck to it: no side viewer opens or changes; the same path with ` 를`
@@ -1104,8 +1106,8 @@ each followed by a space or the end of the line. Keep a terminal open for the sh
 20. Edit `~/side-viewer-check/main.js` without saving. Cmd-click
     `~/side-viewer-check/markdown-sample.md`, then `←`: the edit and `편집됨` are back. Do
     it again through a link in the markdown rendering instead of a cmd-click. Then close the
-    pane: nothing asks. Cmd-click `~/side-viewer-check/main.js` again: it shows the disk
-    text, no `편집됨`.
+    pane: nothing asks. Cmd-click `~/side-viewer-check/main.js` again: a viewer popup shows
+    the disk text, no `편집됨`. Click `옆에 두기` to have a side viewer again.
 21. With nothing unsaved in `~/side-viewer-check/markdown-sample.md`, run
     `echo '밖에서 더한 줄' >> ~/side-viewer-check/markdown-sample.md`: the view reloads by
     itself. Now edit it without saving and run the same `echo` again: the content is not
@@ -1219,8 +1221,8 @@ each followed by a space or the end of the line. Keep a terminal open for the sh
     open System Settings → General → Language & Region and put English first under
     Preferred Languages; `defaults read -g AppleLanguages` now prints an English tag first.
     The viewer stays Korean. Cmd-click `~/side-viewer-check/main.js` in a tab without a
-    viewer: the new viewer and the one already open are both English within a few seconds.
-    Then, in a viewer:
+    viewer: the viewer popup it opens and the side viewer already open are both English
+    within a few seconds. Esc, then, in the side viewer:
     - the markdown's switch reads `Rendered | Source`, and the tooltips read
       `Open in New Tab`, `Open in Default App` and `Show in Finder`;
     - type in the source: `Edited` and `Save` (tooltip `Save (⌘S)`). Run step 21's `echo`:
@@ -1266,8 +1268,9 @@ covered by the tests only.
     conversation, with the pane count unchanged. `cmd-o` and a click on a row: the same.
     `cmd-o` then Esc, `cmd-o` then the `Esc` button, `cmd-o` then a click beside the card:
     each closes it and nothing else changes.
-48. Close the side viewer, click the conversation's terminal, `cmd-o`, pick a file: a new
-    viewer splits off to the right of the conversation.
+48. Close the side viewer, click the conversation's terminal, `cmd-o`, pick a file: it
+    shows in a viewer popup, and no pane is added. Click `옆에 두기`: a side viewer opens to
+    the right of the conversation.
 49. Click the side viewer beside the conversation and press `cmd-o`: the same rows as from
     the terminal. In a viewer tab (step 35), `cmd-o` shows
     `대화 터미널을 클릭한 뒤 단축키를 다시 눌러 주세요`. In a terminal whose screen is empty (`clear`),
@@ -1311,17 +1314,19 @@ printf '# home\n' > ~/side-viewer-remote.md && echo '~/side-viewer-remote.md'
     `box.svg` and `code-sample.md` (from the relative path, number dropped) on top (on a Mac the relative one may show under `/private/tmp`), `link.md` among them, and
     no `missing.md`. Then narrow the pane until the long `aaa…a.md` path wraps on screen, `clear`,
     run the `find` again and `cmd-o`: the long path is listed too.
-52. Cmd-click in that terminal, one at a time, with no side viewer in the tab at first. The
-    absolute path of `markdown-sample.md` from the `find` list: a side viewer opens right of
-    the terminal with the document, the folder `/tmp/side-viewer-remote/docs/samples` in
-    its header. `docs/samples/code-sample.md:12` (relative, with a line number):
-    `code-sample.md` in the same viewer, from the top, and the pane count stays.
-    `~/side-viewer-remote.md`: that machine's file, its heading `home`. `$PWD/missing.md`:
-    nothing happens, and the viewer keeps its file. Close the viewer.
-53. Pick `markdown-sample.md`: a side viewer opens right of the terminal, the document
-    rendered, the picture under `본문 이미지` drawn, the folder
-    `/tmp/side-viewer-remote/docs/samples`. The header has `렌더링 | 원문` and
-    `새 탭으로 열기`, and no `기본 앱으로 열기` or `Finder에서 보기`. `원문` shows the source.
+52. Cmd-click in that terminal, one at a time, with no side viewer in the tab, pressing Esc
+    after each popup; the pane count stays. The absolute path of `markdown-sample.md` from
+    the `find` list: a viewer popup with the document, the folder
+    `/tmp/side-viewer-remote/docs/samples` in its header.
+    `docs/samples/code-sample.md:12` (relative, with a line number): `code-sample.md` in a
+    popup, from the top. `~/side-viewer-remote.md`: that machine's file, its heading `home`.
+    `$PWD/missing.md`: nothing happens, and no popup shows.
+53. Pick `markdown-sample.md`: a viewer popup with the document rendered, the picture under
+    `본문 이미지` drawn, the folder `/tmp/side-viewer-remote/docs/samples`. Its header has
+    `렌더링 | 원문`, `옆에 두기`, `새 탭으로 열기` and `×`, and no `기본 앱으로 열기` or
+    `Finder에서 보기`. Click `옆에 두기`: a side viewer opens right of the terminal with the
+    document; its header has `렌더링 | 원문` and `새 탭으로 열기`, and no
+    `기본 앱으로 열기` or `Finder에서 보기`. `원문` shows the source.
 54. Pick in turn `main.js` (code view, colors, line numbers), `box.svg` (a blue box,
     `렌더링 | 원문`, the source in xml colors) and `preview.png` (the picture). In the terminal
     run `: > empty.md; echo "$PWD/empty.md"` and pick it: folder and name,
@@ -1439,7 +1444,8 @@ B in the repository, and have each print the absolute path of the repository's
 any side viewer and shell pane in that tab first.
 
 65. A side viewer follows the conversation that last sent it a file.
-    - In B, cmd-click the code sample: a side viewer opens right of B. Click `>_` on a
+    - In B, cmd-click the code sample: a viewer popup shows it; click `옆에 두기`: a side
+      viewer opens right of B. Click `>_` on a
       `Shell` card, clear the line (ctrl+C) and run `pwd`: B's folder. Click the side viewer
       and press `cmd-o`: the rows hold B's own path, not A's. Esc.
     - Close the shell pane. In A, cmd-click the code sample: the side viewer takes it (the
@@ -1448,5 +1454,69 @@ any side viewer and shell pane in that tab first.
     - Close the shell pane, then close A's pane. Click the viewer, `>_`, ctrl+C, `pwd`: B's
       folder (the tab's agent). Click the viewer, `cmd-o`: B's own path is listed.
     - Close the shell pane and the tab. `herdr-app status` reports no mod error.
+
+### The viewer popup
+
+Steps 66–75 are in a space on this Mac, with the mod installed from this checkout
+(`node install.mjs`) and the copies in `~/side-viewer-check` from "Editing, cards, tabs and
+language". Step 76 is in a space on another machine, with the setup of "The path picker and
+remote spaces". Each step starts in a tab with an agent's conversation and no side viewer;
+close any first. Have the conversation print the absolute paths of the repository's
+`docs/samples/markdown-sample.md` and `docs/samples/code-sample.md`, of
+`~/side-viewer-check/markdown-sample.md` and `~/side-viewer-check/main.js`, of a `.txt`
+file, and `/tmp/side-viewer-nope.md`, each followed by a space or the end of the line. The
+popup's own handling of a side viewer that takes no request within 0.4 s is checked by
+reading open-beside.js, not here.
+
+66. Opening and closing. Cmd-click the repository's `markdown-sample.md`: the pane count
+    stays, and a dialog shows in the middle of the window, about 0.8 of its width and height,
+    over the dimmed window, with the document rendered and its name and folder in the
+    header. Its buttons, left to right: `옆에 두기`, `새 탭으로 열기`, `기본 앱으로 열기`,
+    `Finder에서 보기`, `×`; no `편집됨` or `저장`. Esc closes it. Open it again and click
+    outside it: it closes. Again, and `×`: it closes. `herdr-app status` reports no mod
+    error and `"overlays": []`.
+67. Clicks that pass. The `.txt` path opens in its default app and no popup shows.
+    `/tmp/side-viewer-nope.md`: nothing happens, no popup.
+68. Read only. Cmd-click `~/side-viewer-check/markdown-sample.md` and note
+    `stat -f %m ~/side-viewer-check/markdown-sample.md` first. Click `원문`, click into the
+    source and type: nothing changes and no `편집됨` shows. cmd+S: nothing happens. Press
+    Esc with the source still holding the cursor: the popup closes. Open it again, and in the
+    rendering click `남은 할 일`: the box stays empty. `stat -f %m` prints the same time as
+    before. Cmd-click `~/side-viewer-check/main.js`: typing in the code view changes nothing.
+69. Cards and links. Cmd-click the repository's `code-sample.md`: the `Shell` cards have
+    no `>_`; a card's copy button puts its code on the clipboard (`pbpaste` in a terminal
+    after the popup is closed). Cmd-click the repository's `markdown-sample.md` and click
+    `같은 폴더의 문서 링크`: `code-sample.md` shows in the same popup, and `←` returns.
+70. Reload. In a terminal of another tab run
+    `sleep 8; echo '밖에서 더한 줄' >> ~/side-viewer-check/markdown-sample.md`, go back and
+    cmd-click `~/side-viewer-check/markdown-sample.md`: once the 8 seconds are up, the line
+    shows at the end of the popup's document without a click.
+71. One popup, and `cmd-o` over it. With a popup open, press `cmd-o`: the path picker
+    shows over the popup, listing the conversation's paths. Pick `main.js`: one popup is
+    left, showing `main.js`; `herdr-app status` lists one overlay. Esc.
+72. Keep beside. Cmd-click the repository's `markdown-sample.md`, click `원문` and scroll
+    down, then `옆에 두기`: the popup closes and a side viewer opens right of the clicked
+    conversation with the document rendered from the top. Cmd-click `main.js`: the side
+    viewer takes it, the pane count stays, and no popup shows. Click the side viewer and
+    press `cmd-o`: the rows are that conversation's paths. Esc, then close the side viewer.
+73. Keep beside fails. Open a second terminal pane in the tab and run in it
+    `echo ~/side-viewer-check/markdown-sample.md; sleep 10; exit`. Cmd-click the printed
+    path in that pane: a popup. Once that pane has closed, click `옆에 두기`: a
+    notification `옆에 둘 수 없어요`, `대화 pane이 닫혀서 그 옆에 열 수 없어요. 팝업은 그대로
+    둘게요.`, and the popup stays. Esc.
+74. New tab. Cmd-click the repository's `markdown-sample.md`, click `원문` and scroll down,
+    then `새 탭으로 열기`: a tab named `markdown-sample.md` opens right after the current
+    one and shows, with the document rendered from the top, and the popup is gone. Close
+    that tab.
+75. No conversation. In a layout with a terminal block (a terminal drawn without a pane),
+    with no side viewer on screen, cmd-click a markdown path there: a viewer popup with no
+    `옆에 두기`. Skip this step when the layout in use has no terminal block.
+76. Remote. In a space on the other machine, in its terminal from step 51's setup, cmd-click
+    the absolute path of `markdown-sample.md`: a viewer popup with that machine's file, the
+    folder `/tmp/side-viewer-remote/docs/samples`, and the buttons `옆에 두기`,
+    `새 탭으로 열기` and `×` only. `새 탭으로 열기`: a tab in the same remote space with the
+    document, and the popup is gone. Close that tab. Cmd-click the path again,
+    `옆에 두기`: a side viewer opens right of that terminal. Close it.
+    `herdr-app status` reports no mod error.
 
 Clean up: `rm -rf ~/side-viewer-check ~/side-viewer-conflict.md`.
