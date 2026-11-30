@@ -11,9 +11,9 @@
 // image-view.js, notice-view.js), which get what to show and callbacks from here.
 // The decisions live in modules without Herdr imports, each with its own tests: document.js,
 // views.js, image-copies.js, svg-preview.js, history.js, request.js, links.js,
-// edit-state.js, viewer-tab.js, checkbox.js, markdown-blocks.js, code-blocks.js,
-// markdown-images.js, terminal-insert.js, sent-conversation.js, machine.js,
-// remote-results.js and file-probe.js.
+// edit-state.js, viewer-tab.js, viewer-popup.js, open-file.js, checkbox.js,
+// markdown-blocks.js, code-blocks.js, markdown-images.js, terminal-insert.js,
+// sent-conversation.js, machine.js, remote-results.js and file-probe.js.
 import { View, div } from "gpui-kit";
 import { v_flex, EditorState } from "gpui-base";
 import { props, readTextFile, writeTextFile, nextCommand, home, appHome, theme, settings, exec, watchFolder, run, spaces, focused, panes, notify, shared, setShared, machines, closeOverlay } from "herdr";

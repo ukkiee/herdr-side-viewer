@@ -17,7 +17,8 @@ import { popupOverlay } from "./viewer-popup.js";
 //   space: its space value (machine.js)
 //   kind: the opener's word in the id ("picker", "link")
 //   sleep(ms): waits; a view has cx.sleep, a link handler has no cx and runs `sleep`
-//   settle(): runs once it is settled where the file goes, after the popup opened
+//   settle(): runs once it is settled where the file goes: a viewer took it, or the popup
+//   opened (after openOverlay, never before it)
 //   fail(error): runs when Herdr refused the popup
 export async function openFile(host, { file, conversation, space, kind, sleep, settle = () => {}, fail = () => {} }) {
   const at = Math.floor(Date.now() / 1000);

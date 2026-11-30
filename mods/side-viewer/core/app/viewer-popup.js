@@ -92,7 +92,8 @@ const CLOSING_WAIT_MS = 200;
 
 // A viewer popup's ways out: keep beside, open in a new tab, and × or Esc. Each closes the
 // popup with host.close(), which cancels this copy's tasks, so the new tab closes it only once
-// the tab is moved right after this one and shown (viewer-tab.js placeNow). While a placing
+// the tab is moved right after this one and shown (viewer-tab.js placeNow), or at once when
+// focused() named no tab to put it after and Herdr put it where it puts new tabs. While a placing
 // task runs, every way out here does nothing: closing would cancel the placing and leave the
 // tab unshown. A click beside the popup and the next popup still close it; closed() then
 // places what is left.
