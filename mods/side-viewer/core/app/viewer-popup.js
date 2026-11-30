@@ -4,6 +4,7 @@
 // becomes it.
 
 import { pickedSplit } from "./path-picker.js";
+import { viewerTabOf } from "./viewer-tab.js";
 import { wordsOf } from "../i18n/i18n.js";
 
 // The props of a viewer popup. `space` is the conversation's space value (machine.js), so the
@@ -56,9 +57,16 @@ export function besideFailedNotice(tr) {
 //   saves the file; terminal: a shell code block's `>_`; requests: `side-viewer.show` takes
 //   request.json; beside, close: the header's keep beside and × (machine.js headerActions,
 //   which also wants a conversation for keep beside)
-const POPUP_FEATURES = { edit: false, checkbox: false, terminal: false, requests: false, beside: true, close: true };
+const FEATURES = {
+  beside: { edit: true, checkbox: true, terminal: true, requests: true, beside: false, close: false },
+  tab: { edit: true, checkbox: true, terminal: true, requests: true, beside: false, close: false },
+  popup: { edit: false, checkbox: false, terminal: false, requests: false, beside: true, close: true },
+};
 
-// The features of the copy whose props are `props`.
-export function featuresOf(_props) {
-  return { ...POPUP_FEATURES };
+// The features of the copy whose props are `props`: a viewer popup's (popupOf), a viewer
+// tab's (viewer-tab.js viewerTabOf), or else a viewer beside a conversation's, as a copy
+// drawn with no props is.
+export function featuresOf(props) {
+  const kind = popupOf(props) ? "popup" : viewerTabOf(props) ? "tab" : "beside";
+  return { ...FEATURES[kind] };
 }

@@ -57,3 +57,11 @@ test("a viewer popup only reads: no typing, no checkbox clicks, no >_ and no ope
   assert.deepEqual(featuresOf(popupProps({ file: FILE, space: "s3", conversation: "studio/p7" })), { edit: false, checkbox: false, terminal: false, requests: false, beside: true, close: true });
   assert.deepEqual(featuresOf(popupProps({ file: FILE, space: "s1", conversation: null })), { edit: false, checkbox: false, terminal: false, requests: false, beside: true, close: true });
 });
+
+test("a viewer beside a conversation and a viewer tab still edit, save checkbox clicks, have >_ and take open requests, with no keep beside or ×", () => {
+  const split = pickedSplit({ file: FILE, space: "s1", conversation: "p7", id: "1764500000-link-1" }).props;
+  // herdr-app check draws a copy with no props at all.
+  for (const props of [split, tabProps({ file: FILE, handoff: null }), null]) {
+    assert.deepEqual(featuresOf(props), { edit: true, checkbox: true, terminal: true, requests: true, beside: false, close: false }, JSON.stringify(props));
+  }
+});
