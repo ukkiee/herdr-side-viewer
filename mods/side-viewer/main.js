@@ -45,7 +45,7 @@ import { LANGS, translator, systemLang, askAgainAfter } from "./core/i18n/i18n.j
 import { machineOf } from "./core/app/machine.js";
 import { accessOf } from "./adapters/out/file-access.js";
 import { openBeside } from "./adapters/out/open-beside.js";
-import { popupOf, besideSplit, besideFailedNotice, featuresOf } from "./core/app/viewer-popup.js";
+import { popupOf, besideSplit, besideFailedNotice, featuresOf, POPUP_KEY, popupToClose } from "./core/app/viewer-popup.js";
 import { CONVERSATIONS_KEY, OPENINGS_KEY, afterStart, afterRequest } from "./core/app/sent-conversation.js";
 import { PathPicker } from "./adapters/in/picker/picker-view.js";
 
@@ -168,6 +168,7 @@ export default class SideViewer extends View {
     // takeOpening), however often this copy starts again. A popup carries none and leaves
     // the sent conversation alone.
     if (!this.popup) this.takeOpened(given);
+    else this.replacePopup(given);
     // A viewer tab starts with an empty history, as every new copy does: back only returns
     // to files opened in this tab.
     this.show(given?.file ?? props()?.file, cx);
@@ -241,6 +242,24 @@ export default class SideViewer extends View {
       if (place && !(await this.placeTab(before, place, cx))) notify(unplacedNotice(file, this.words()));
       this.redraw(cx);
     });
+  }
+
+  // One viewer popup at a time: a popup that opens while another is shown closes that one
+  // (viewer-popup.js popupToClose) and leaves its own overlay id in shared state for the next.
+  // The id is set only when it changes, since setting shared state draws every mod again; a
+  // start again after a mod file is saved finds its own id there and does nothing.
+  replacePopup(given) {
+    const own = props()?.overlay ?? given?.overlay ?? null;
+    const shown = shared(POPUP_KEY);
+    const other = popupToClose({ shown, own });
+    // herdr.d.ts does not say what closeOverlay does with another mod copy's id or one already
+    // closed (Esc, a click beside it); whatever it does, this popup still opens.
+    if (other) {
+      try {
+        closeOverlay(other);
+      } catch {}
+    }
+    if (typeof own === "string" && own) setChanged(POPUP_KEY, shown, own);
   }
 
   // "Open in a new tab" on a viewer popup: the same viewer tab, with no edits to hand over.
