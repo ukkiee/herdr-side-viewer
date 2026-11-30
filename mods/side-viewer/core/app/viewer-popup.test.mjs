@@ -75,3 +75,7 @@ test("a popup closes nothing when shared state holds its own id, as on a start a
   assert.equal(popupToClose({ shown: undefined, own: "o7" }), null);
   assert.equal(popupToClose({ shown: null, own: "o7" }), null);
 });
+
+test("a popup ignores a shared value that is no overlay id", () => {
+  for (const shown of ["", 4, {}, ["o4"], { id: "o4" }, true]) assert.equal(popupToClose({ shown, own: "o7" }), null, JSON.stringify(shown));
+});

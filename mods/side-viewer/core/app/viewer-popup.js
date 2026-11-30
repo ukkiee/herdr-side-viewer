@@ -75,7 +75,8 @@ export function featuresOf(props) {
 export const POPUP_KEY = "side-viewer.popup";
 
 // The overlay id a popup starting with id `own` closes, so one popup is shown at a time:
-// `shown`, shared(POPUP_KEY), when it is another popup's; else null.
+// `shown`, shared(POPUP_KEY), when it is another popup's; else null. A value that is no
+// overlay id (openOverlay gives a non-empty string) is ignored.
 export function popupToClose({ shown, own }) {
-  return shown != null && shown !== own ? shown : null;
+  return typeof shown === "string" && shown && shown !== own ? shown : null;
 }
