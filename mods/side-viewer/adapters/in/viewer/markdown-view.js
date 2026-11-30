@@ -22,7 +22,8 @@
 //   takeCard,     a CodeCards drawing cursor (code-card.js) at the chunk's first card
 //   images,       the document's image copies (markdown-image-loader.js, forDocument)
 //   onTerminal: (command, cx) => void   a shell code block's `>_`
-//   onCheckbox: (line, cx) => void   a click on a checkbox, with its source line
+//   onCheckbox: (line, cx) => void   a click on a checkbox, with its source line; null for a
+//                 viewer that cannot save a click (a popup), whose boxes then take no click
 // })
 //
 // The rendering draws markdown-blocks.js's blocks one by one, each kind in its own function:

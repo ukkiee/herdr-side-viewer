@@ -11,7 +11,8 @@
 //   status,       what the shown file's edits read, or null without edits (edit-state.js statusOf):
 //                 { kind: "edited" | "failed" | "conflict", message, tip, buttons }
 //   remote,       whether the file is on another machine: no default app and no Finder then
-//   popup,        whether the viewer is a viewer popup: × closes it
+//   features,     what the viewer's kind can do (viewer-popup.js featuresOf): its beside and
+//                 close draw keep beside and ×
 //   conversation, a viewer popup's conversation, or null: keep beside splits it
 //   tr,           the viewer's translator for the buttons' words (i18n.js)
 //   onBack, onToggleRaw, onSave, onDiscard, onOverwrite, onBeside, onNewTab, onDefaultApp, onFinder,
@@ -38,7 +39,7 @@ export function renderHeader(t, header) {
     .when(Boolean(file && status), (el) => el.child(renderStatus(t, header)))
     // The switch belongs to a drawn markdown document or svg, not to a notice about one.
     .when(switchable(state), (el) => el.child(renderSwitch(t, header)))
-    .when(Boolean(file), (el) => el.child(renderActions(t, header, headerActions({ remote: header.remote === true, newTab: opensInTab(state), popup: header.popup === true, conversation: header.conversation ?? null }))));
+    .when(Boolean(file), (el) => el.child(renderActions(t, header, headerActions({ remote: header.remote === true, newTab: opensInTab(state), beside: header.features?.beside === true, close: header.features?.close === true, conversation: header.conversation ?? null }))));
 }
 
 // Back, drawn only while there is a file to go back to.

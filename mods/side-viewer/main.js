@@ -1071,7 +1071,7 @@ export default class SideViewer extends View {
       takeCard: this.codeCards.drawing(part.from),
       images: this.images.forDocument(part.file),
       onTerminal: this.features.terminal ? (command) => this.document.post((cx) => this.insertIntoTerminal(command, cx)) : null,
-      onCheckbox: (line) => this.document.post((cx) => this.toggleCheckbox(line, cx)),
+      onCheckbox: this.features.checkbox ? (line) => this.document.post((cx) => this.toggleCheckbox(line, cx)) : null,
       tr: this.words(),
     });
   }
@@ -1088,7 +1088,7 @@ export default class SideViewer extends View {
       state: this.content.state,
       raw: this.raw,
       remote: access.remote || Boolean(place.unlisted),
-      popup: Boolean(this.popup),
+      features: this.features,
       conversation: this.popup?.conversation ?? null,
       status: statusOf(this.edits, this.file, tr, this.away(access)),
       tr,
