@@ -68,14 +68,16 @@ export function viewerTabOf(props) {
   return { file: typeof props.file === "string" ? props.file : null, handoff };
 }
 
-// Where the new tab goes: right after the tab the viewer is in, as { space, index } for
-// tab.new {space} and tab.move {index} (1 = first). `spaces` is Herdr's spaces(), `focus`
-// its focused(), taken while the click on this viewer is handled. Null when either is unknown.
+// Where the new tab goes: right after the tab the viewer is in, as { space, tab } with the
+// space for tab.new {space} and that tab's id. Its index is looked up again just before the
+// move (placeNow), since tabs before it may close meanwhile. `spaces` is Herdr's spaces(),
+// `focus` its focused(), taken while the click on this viewer is handled. Null when either is
+// unknown.
 export function placeAfter(spaces, focus) {
   const space = (spaces ?? []).find((s) => s.id === focus?.space);
   const tab = space?.tabs.find((t) => t.id === focus.tab);
   if (!tab) return null;
-  return { space: space.id, index: tab.index + 1 };
+  return { space: space.id, tab: tab.id };
 }
 
 // tab.new returns nothing, so the new tab is the one `space` has in `after` and did not
@@ -98,32 +100,46 @@ export function ownTab(focus, panes) {
 const PLACE_WAIT_MS = 3000;
 const PLACE_STEP_MS = 50;
 
-// Moving the new tab after the viewer's tab and showing it. tab.new returns nothing and puts the
-// tab where Herdr puts new tabs, so the tab is found by comparing the space's tabs (newTabOf);
-// spaces() may lag the command, so it is asked again for a while. Resolves "placed" once
-// tab.move and tab.select both ran, "refused" when Herdr refused either, and "missing" when
-// spaces() never listed the tab.
-//   host: Herdr's spaces and run, and a sleep(ms); before: spaces() before tab.new;
-//   place: placeAfter's
-export async function placeTab({ spaces, run, sleep }, { before, place }) {
-  for (let waited = 0; waited <= PLACE_WAIT_MS; waited += PLACE_STEP_MS) {
-    const id = newTabOf(before, spaces(), place.space);
-    if (id) {
-      try {
-        run("tab.move", { id, index: place.index });
-        run("tab.select", { id });
-      } catch {
-        return "refused";
-      }
-      return "placed";
-    }
-    await sleep(PLACE_STEP_MS);
+// One try at moving the new tab right after the tab of `place` and showing it, on `now`, the
+// spaces() of this moment. tab.new returns nothing and puts the tab where Herdr puts new tabs,
+// so the tab is found by comparing the space's tabs (newTabOf). Says "placed" once tab.move and
+// tab.select both ran, "refused" when Herdr refused either, "missing" when the tab it goes
+// after is no longer listed, and null while `now` does not list the new tab yet.
+//   run: Herdr's run; before: spaces() before tab.new; place: placeAfter's
+export function placeNow(now, run, { before, place }) {
+  const id = newTabOf(before, now, place.space);
+  if (!id) return null;
+  const tabs = (now ?? []).find((s) => s.id === place.space)?.tabs ?? [];
+  const after = tabs.find((t) => t.id === place.tab);
+  if (!after) return "missing";
+  // tab.move takes the index the tab ends at: a tab before the one it goes after leaves a
+  // gap there as it moves, so it takes that tab's index.
+  const own = tabs.find((t) => t.id === id);
+  const index = own.index < after.index ? after.index : after.index + 1;
+  try {
+    run("tab.move", { id, index });
+    run("tab.select", { id });
+  } catch {
+    return "refused";
+  }
+  return "placed";
+}
+
+// placeNow until it is settled: spaces() may lag tab.new, so it is asked again for `wait` ms.
+// Resolves what placeNow said, or "missing" when spaces() never listed the new tab.
+//   host: Herdr's spaces and run, and a sleep(ms); before, place: as placeNow's
+export async function placeTab({ spaces, run, sleep }, { before, place, wait = PLACE_WAIT_MS }) {
+  for (let waited = 0; waited <= wait; waited += PLACE_STEP_MS) {
+    const placed = placeNow(spaces(), run, { before, place });
+    if (placed) return placed;
+    if (waited + PLACE_STEP_MS <= wait) await sleep(PLACE_STEP_MS);
   }
   return "missing";
 }
 
 // The notify() that says the new tab of `file` was made but could not be moved after this
-// viewer's tab and shown: spaces() never listed it, or Herdr refused to move or show it.
+// viewer's tab and shown: spaces() never listed it or no longer listed this viewer's tab, or
+// Herdr refused to move or show it.
 // Worded by tr (i18n.js).
 export function unplacedNotice(file, tr) {
   const words = wordsOf(tr);

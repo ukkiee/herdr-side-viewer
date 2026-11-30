@@ -882,6 +882,13 @@ export default class SideViewer extends View {
     this.exits?.close();
   }
 
+  // Herdr's last call to a copy that goes. A viewer popup that a click beside it or the next
+  // popup closed while its new tab was being placed places that tab now (viewer-popup.js
+  // closed()), as the placing task is cancelled after this.
+  async close(cx) {
+    await this.exits?.closed((ms) => cx.sleep(ms));
+  }
+
   toggleRaw(cx) {
     this.raw = !this.raw;
     // The source's editor leaves the screen and takes the keyboard with it; the viewer keeps

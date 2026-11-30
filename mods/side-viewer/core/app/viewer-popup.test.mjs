@@ -81,22 +81,24 @@ test("a popup ignores a shared value that is no overlay id", () => {
 });
 
 // A Herdr stand-in for a popup's ways out: spaces() lists the new tab once tab.new ran and it
-// was asked for `lag` more times; `refuse` names commands that throw.
-function exitsHost({ lag = 0, refuse = [], never = false } = {}) {
+// was asked for `lag` more times; `refuse` names commands that throw. A test may change
+// host.opts as it goes.
+function exitsHost(given = {}) {
+  const opts = { lag: 0, refuse: [], never: false, ...given };
   const events = [];
   let made = false;
   let asked = 0;
   const host = {
-    events,
+    events, opts,
     spaces: () => {
       const tabs = [{ id: "t1", index: 1 }, { id: "t2", index: 2 }];
-      if (made && !never && asked++ >= lag) tabs.push({ id: "t9", index: 3 });
+      if (made && !opts.never && asked++ >= opts.lag) tabs.push({ id: "t9", index: 3 });
       return [{ id: "s1", tabs }];
     },
     focused: () => ({ space: "s1", tab: "t1" }),
     panes: () => [{ pane: "p1", tab: "t1" }],
     run: (command, args) => {
-      if (refuse.includes(command)) throw new Error(`${command} refused`);
+      if (opts.refuse.includes(command)) throw new Error(`${command} refused`);
       if (command === "tab.new") made = true;
       events.push([command, args]);
     },
@@ -121,7 +123,7 @@ test("a popup's new tab closes the popup only once the tab is moved right after 
 for (const refused of ["tab.move", "tab.select"]) {
   test(`a ${refused} Herdr refuses keeps the popup open and says the tab is not shown`, async () => {
     const host = exitsHost({ refuse: [refused] });
-    await popupExits(host).toTab(FILE, "s1")(instantly);
+    assert.equal(popupExits(host).toTab(FILE, "s1"), null);
     assert.ok(!names(host).includes("close"), names(host).join());
     assert.equal(names(host).at(-1), "notify");
     assert.equal(host.events.at(-1)[1], "alerts.unplacedTitle");
@@ -137,7 +139,7 @@ test("a new tab spaces() never lists keeps the popup open and says so", async ()
 });
 
 test("while the new tab is being placed, another new tab, keep beside, × and Esc do nothing", async () => {
-  const host = exitsHost();
+  const host = exitsHost({ lag: 1 });
   const exits = popupExits(host);
   const placing = exits.toTab(FILE, "s1");
   assert.equal(exits.toTab(FILE, "s1"), null);
@@ -175,4 +177,69 @@ test("keep beside splits the conversation, then closes the popup; with no conver
 
 test("a popup Herdr refuses is told with Herdr's words under the popup's title", () => {
   assert.deepEqual(popupFailedNotice(new Error("overlay refused"), (key) => key), { title: "alerts.popupFailedTitle", body: "overlay refused", level: "warning" });
+});
+
+test("a new tab spaces() lists at once is placed in the click: the popup closes with no task left to cancel", () => {
+  const host = exitsHost();
+  assert.equal(popupExits(host).toTab(FILE, "s1"), null);
+  assert.deepEqual(host.events, [
+    ["tab.new", host.events[0][1]], ["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }], ["close"],
+  ]);
+});
+
+for (const failure of ["tab.move", "tab.select", "never listed"]) {
+  test(`after a placing that failed (${failure}), open in a new tab again places the tab it made, with no second tab`, async () => {
+    const host = exitsHost(failure === "never listed" ? { never: true } : { refuse: [failure] });
+    const exits = popupExits(host);
+    await exits.toTab(FILE, "s1")?.(instantly);
+    assert.equal(names(host).at(-1), "notify");
+    host.opts.never = false;
+    host.opts.refuse = [];
+    await exits.toTab(FILE, "s1")?.(instantly);
+    assert.equal(names(host).filter((name) => name === "tab.new").length, 1, names(host).join());
+    assert.deepEqual(host.events.slice(-3), [["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }], ["close"]]);
+  });
+}
+
+test("a popup that goes while its new tab is being placed (a click beside it, the next popup) places the tab as it goes", async () => {
+  const host = exitsHost({ lag: 2 });
+  const exits = popupExits(host);
+  assert.equal(typeof exits.toTab(FILE, "s1"), "function");
+  await exits.closed(instantly);
+  assert.deepEqual(host.events.slice(1), [["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }]]);
+});
+
+test("a popup that goes while its new tab is not listed yet looks for it only for the time it has, then says so", async () => {
+  const host = exitsHost({ never: true });
+  const exits = popupExits(host);
+  exits.toTab(FILE, "s1");
+  let waited = 0;
+  await exits.closed(async (ms) => { waited += ms; });
+  assert.deepEqual(names(host), ["tab.new", "notify"]);
+  assert.ok(waited > 0 && waited <= 250, String(waited));
+});
+
+test("the placing task finds the tab placed as the popup went, and neither closes nor warns", async () => {
+  const host = exitsHost({ lag: 1 });
+  const exits = popupExits(host);
+  const placing = exits.toTab(FILE, "s1");
+  await exits.closed(instantly);
+  await placing(instantly);
+  assert.ok(!names(host).includes("close") && !names(host).includes("notify"), names(host).join());
+});
+
+test("a popup that goes with nothing being placed places nothing", async () => {
+  const placed = exitsHost();
+  const exits = popupExits(placed);
+  exits.toTab(FILE, "s1");
+  await exits.closed(instantly);
+  assert.deepEqual(names(placed), ["tab.new", "tab.move", "tab.select", "close"]);
+  const failed = exitsHost({ refuse: ["tab.move"] });
+  const after = popupExits(failed);
+  after.toTab(FILE, "s1");
+  await after.closed(instantly);
+  assert.deepEqual(names(failed), ["tab.new", "notify"]);
+  const idle = exitsHost();
+  await popupExits(idle).closed(instantly);
+  assert.deepEqual(names(idle), []);
 });
