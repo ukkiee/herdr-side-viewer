@@ -278,12 +278,16 @@ The mod shows files, not agents, so it has no agent statuses.
     close. The current tab's index is looked up just before the move, so a tab closed before
     it meanwhile does not shift the place. A `tab.move` or `tab.select` Herdr refuses, a
     current tab `spaces()` no longer lists, or a tab `spaces()` does not list within 3
-    seconds, keeps the popup with the notification `새 탭으로 넘어가지 못했어요`; `새 탭으로
-    열기` again then places that same tab, so a popup makes one tab per file. While a placing
-    task runs, `새 탭으로 열기`, `옆에 두기`, `×` and Esc do nothing; the rest of the popup,
-    `렌더링 | 원문` too, still works. A click beside the popup or the next popup still closes
-    it: the popup's `close(cx)` (`popupExits` `closed`) looks for the tab for up to 200 ms
-    and places it, else the notification comes and the tab stays unshown where Herdr put it.
+    seconds, gives the notification `새 탭으로 넘어가지 못했어요` and then closes the popup,
+    so each click makes one tab and nothing is kept to try again. The notification names no
+    place for the tab: a refused `tab.select` leaves it moved already, a refused `tab.move`
+    where Herdr put it. While a placing task runs, `새 탭으로 열기`, `옆에 두기`, `×` and
+    Esc do nothing; the rest of the popup, `렌더링 | 원문` too, still works. A click beside
+    the popup or the next popup still closes it: the popup's `close(cx)` (`popupExits`
+    `closed`) takes the placing over, and the placing task stops before its next `tab.move`
+    or `tab.select` (`placeTab` `stop`), so the tab is moved and shown once. It looks for
+    the tab for up to 200 ms and places it, else the notification comes and the tab stays
+    unshown.
     A refused `tab.new` keeps the popup and shows Herdr's words in a notification. Without a
     place the tab opens where Herdr puts it and the popup closes.
   - One popup: as it starts, a popup closes the overlay id in shared state `side-viewer.popup`
@@ -969,13 +973,15 @@ Remote machines and the path picker:
   A pick that opens a new popup closes the old one through `side-viewer.popup`.
 - A closed overlay's tasks are cancelled, so a viewer popup closes itself last: after
   `pane.split` for `옆에 두기`, and for `새 탭으로 열기` after the tab has been moved and
-  shown. `tab.new` runs in the click, not in a task, and the tab is placed in the click too
+  shown, or after the notification that it could not be. `tab.new` runs in the click, not
+  in a task, and the tab is placed in the click too
   when `spaces()` lists it already. The tab is made unshown (`focus: false`) so the popup
   stays over the tab it was opened in until then, and the popup's ways out do nothing
   meanwhile (`popupExits`). A click outside the popup, and the next popup, still close it
   then: the placing task is cancelled, and the popup's `close(cx)`, which Herdr gives at
-  most 250 ms, looks for the tab for 200 ms and places it. A tab `spaces()` lists only
-  later stays where Herdr put it, unshown, with the notification. The new viewer tab cannot
+  most 250 ms, takes the placing over and looks for the tab for 200 ms and places it; the
+  placing task, should it still wake, stops before its next `tab.move` or `tab.select`. A
+  tab `spaces()` lists only later stays where Herdr put it, unshown, with the notification. The new viewer tab cannot
   place itself: a copy starts the first time it shows, and an unshown tab has not shown.
 - Herdr's Esc closes the top dialog, but the editor of a popup's source or code view may keep
   the key, so the viewer closes the popup on Esc as well.
