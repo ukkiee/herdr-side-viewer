@@ -14,8 +14,8 @@
 //     a failed `hc read` of the terminal as an error, and what the picker shows for an error
 //   filterPaths(paths, typed) -> string[]
 //     the paths containing what was typed, ignoring case
-//   openTargetOf({ conversation, panes }) -> { viewer: pane } | { split: { pane, direction } }
-//     where the pick opens: the side viewer shown in the conversation's tab, else a split
+//   openTargetOf({ conversation, panes }) -> { viewer: pane } | { popup: { conversation } }
+//     where the pick opens: the side viewer shown in the conversation's tab, else a viewer popup
 import { viewOf } from "../domain/views.js";
 import { failureOf } from "../ports/remote-results.js";
 import { sentConversation } from "./sent-conversation.js";
@@ -110,16 +110,21 @@ export function conversationOf({ focused, panes, conversations }) {
   return found ? { pane: found.pane, terminal: found.terminal, cwd: found.cwd ?? null } : null;
 }
 
-// Where a picked file opens: { viewer: pane } when a side viewer shows in the conversation's
-// tab, else { split: { pane, direction: "right" } } beside the conversation. A viewer behind
-// another pane's zoom does not show, and `side-viewer.show` reaches shown copies only.
-//   conversation: the conversation's pane id; panes: herdr panes()
+// Where a picked or clicked file opens: { viewer: pane } when a side viewer shows in the
+// conversation's tab, else { popup: { conversation } }, a viewer popup (viewer-popup.js). A
+// viewer behind another pane's zoom does not show, and `side-viewer.show` reaches shown copies
+// only. Without a conversation (a layout's terminal block) any side viewer not behind a zoom
+// may be the one on screen, so it is asked first; the popup then has no conversation.
+//   conversation: the conversation's pane id, or null; panes: herdr panes()
 export function openTargetOf({ conversation, panes }) {
-  const tab = panes.find((p) => p.pane === conversation)?.tab;
-  const inTab = panes.filter((p) => p.tab === tab);
-  const zoomed = inTab.find((p) => p.zoomed);
-  const viewer = inTab.find((p) => p.mod === MOD && (!zoomed || zoomed === p));
-  return viewer ? { viewer: viewer.pane } : { split: { pane: conversation, direction: "right" } };
+  const tabs = conversation ? [panes.find((p) => p.pane === conversation)?.tab] : [...new Set(panes.map((p) => p.tab))];
+  for (const tab of tabs) {
+    const inTab = panes.filter((p) => p.tab === tab);
+    const zoomed = inTab.find((p) => p.zoomed);
+    const viewer = inTab.find((p) => p.mod === MOD && (!zoomed || zoomed === p));
+    if (viewer) return { viewer: viewer.pane };
+  }
+  return { popup: { conversation: conversation ?? null } };
 }
 
 // The request a pick writes for a side viewer showing in the conversation's tab (request.js).
