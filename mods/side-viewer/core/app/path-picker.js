@@ -131,7 +131,8 @@ export function pickedRequest({ id, file, at, space, conversation }) {
   return { id, file, at, space, conversation };
 }
 
-// The pane.split a pick asks for when no side viewer shows in the conversation's tab. Mod props
+// The pane.split that puts a side viewer of `file` right of the conversation pane, which a
+// viewer popup's keep beside asks for (viewer-popup.js besideSplit). Mod props
 // are stored as given, and a machine may have another name on another screen (ADR 0002), so the
 // props keep the conversation's id without its machine prefix, as the space value does, and
 // `id`, the opening's id, which the viewer takes on its first start only (sent-conversation.js

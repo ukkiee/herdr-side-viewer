@@ -13,7 +13,7 @@ import { linkOpening, linkFile, wantsHome, uriHost } from "./core/app/link-targe
 const sleep = (ms) => exec("sleep", [String(ms / 1000)]).catch(() => null);
 
 // Clicks are handled one at a time. Two at once would both write request.json for the same
-// viewer, and the second write, finding the first's, would refuse and split a new pane.
+// viewer, and the second write, finding the first's, would refuse and open a popup.
 let queue = Promise.resolve();
 
 export function handleLink(click) {

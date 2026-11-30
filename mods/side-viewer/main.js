@@ -163,7 +163,7 @@ export default class SideViewer extends View {
     // The space value its opener gave (machine.js), which never changes. Without one the
     // viewer is on this Mac.
     this.space = props()?.space ?? given?.space ?? null;
-    // A viewer split off a conversation carries its opening (open-beside.js). Only
+    // A viewer split off a conversation carries its opening (viewer-popup.js besideSplit). Only
     // the first start of that opening changes the sent conversation (sent-conversation.js
     // takeOpening), however often this copy starts again. A popup carries none and leaves
     // the sent conversation alone.
