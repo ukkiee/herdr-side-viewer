@@ -8,6 +8,7 @@ export const en = {
   "picker.noMatch": "No path matches.",
   "picker.elsewhere": "Click a conversation terminal, then press again.",
   "picker.failed": "Couldn't look for paths: {reason}",
+  "picker.more": "Looking further back for paths…",
 };
 
 export const ko = {
@@ -16,4 +17,5 @@ export const ko = {
   "picker.noMatch": "맞는 경로가 없어요",
   "picker.elsewhere": "대화 터미널을 클릭한 뒤 단축키를 다시 눌러 주세요",
   "picker.failed": "경로를 찾지 못했어요: {reason}",
+  "picker.more": "이전 기록에서 경로를 더 찾는 중…",
 };

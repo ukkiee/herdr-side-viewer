@@ -47,7 +47,7 @@ test("a path Herdr resolved opens as it is", () => {
 });
 
 test("a resolved path the viewer cannot show passes on", () => {
-  assert.equal(file({ raw: "notes.txt", path: "/Users/me/notes.txt" }), null);
+  assert.equal(file({ raw: "fix.diff", path: "/Users/me/fix.diff" }), null);
   assert.equal(file({ raw: "Makefile", path: "/Users/me/Makefile" }), null);
 });
 
@@ -135,7 +135,7 @@ test("the link rule matches every listed extension, with a line number or punctu
   }
   assert.ok(rule.test("docs/plan.md를"));
   assert.ok(rule.test("`a.ts`"));
-  assert.ok(!rule.test("/a/b.txt"));
+  assert.ok(!rule.test("/a/b.diff"));
   assert.ok(!rule.test("/a/b.mdown"));
   assert.ok(!rule.test("/a/b.json5"));
   assert.ok(!rule.test("Makefile"));

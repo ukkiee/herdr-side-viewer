@@ -129,6 +129,9 @@ parts:
   `이 대화에 열 수 있는 파일 경로가 없어요`, `맞는 경로가 없어요`,
   `대화 터미널을 클릭한 뒤 단축키를 다시 눌러 주세요`, `경로를 찾지 못했어요: <reason>`, or the two
   remote notices above.
+- **Looking-further line** under the list while the screen's paths show and the history is
+  still being read: the same 14px arc, then `이전 기록에서 경로를 더 찾는 중…` at 11.5px in
+  `muted`, 8px apart, 10px in. It goes when the full list comes, or the history read fails.
 
 The **viewer popup** is a Herdr dialog (`openOverlay`, `kind: "dialog"`), in the middle of
 the window, 0.8 of its width and 0.8 of its height, over the dimmed window. It holds the same
@@ -177,7 +180,7 @@ The mod shows files, not agents, so it has no agent statuses.
   A click that passes (`"pass"`) goes to the next mod in the layout's `link_handlers`; when
   all pass, Herdr opens a path of this Mac with its usual opener (the file's default app)
   and does nothing for a path in a remote space. A path whose extension is not in the rule
-  (`txt`, say) never reaches the mod. The handler has 30 seconds to answer (Herdr's limit);
+  (`diff`, say) never reaches the mod. The handler has 30 seconds to answer (Herdr's limit);
   a load or handler error stops the click, shows a toast and appears in `herdr-app status`.
 - **Reuse** (open-beside.js `openBeside`, which gives core/app/open-file.js `openFile` Herdr,
   shared by a cmd-click and a pick). A side viewer showing in the conversation's tab
@@ -235,12 +238,16 @@ The mod shows files, not agents, so it has no agent statuses.
   says `대화 터미널을 클릭한 뒤 단축키를 다시 눌러 주세요`. The machine is the focused space's
   (machine.js). A machine `machines()` lists as `unavailable` gets the "can't reach" line at
   once. Otherwise, in order: the machine's home (`sh` there; a Windows machine fails here),
-  `hc read <terminal> --lines 1000`, the candidates (`pathCandidates`: absolute, `~`,
+  `hc read <terminal> --lines <n>`, the candidates (`pathCandidates`: absolute, `~`,
   relative to the terminal's `cwd`, with `:12`, `:12:3` or `:12-20` cut off, in backticks;
   URLs out; only extensions in `extensions.json`; latest first; each once; at most 200), one
   existence check on the machine (`sh -c EXISTS`, links followed), and the first 30 that
-  exist. Typing keeps the paths that contain the text, ignoring case; ↑↓ move and wrap;
-  Enter or a click picks; Esc, the `Esc` button or a click beside the card closes it.
+  exist. That runs twice (`findPaths`): with `n` 0, the screen alone, listed as soon as it
+  has paths, then with `n` 1000, whose list replaces it. The screen's paths stay on top, older
+  ones join below, and the highlight stays on its path; the looking-further line shows in
+  between. A failed second read keeps the screen's list; with none it shows the failure.
+  Typing keeps the paths that contain the text, ignoring case; ↑↓ move and wrap; Enter or a
+  click picks; Esc, the `Esc` button or a click beside the card closes it.
   A failed `hc read` shows its JSON error's `message` in `경로를 찾지 못했어요: <reason>`;
   `failureOf` sorts out "unreachable" and "windows" first.
 - **Opening a pick** (main.js `openPicked`). The pick opens for the picker's conversation
@@ -269,7 +276,9 @@ The mod shows files, not agents, so it has no agent statuses.
     as any split viewer does, so the conversation becomes the tab's sent conversation. A
     conversation pane `panes()` no longer lists, or a split Herdr refuses, leaves the popup
     open with the notification `옆에 둘 수 없어요` / `대화 pane이 닫혀서 그 옆에 열 수 없어요.
-    팝업은 그대로 둘게요.` (warning). Without a conversation the header has no `옆에 두기`.
+    팝업은 그대로 둘게요.` (warning). A closed pane does not come back, so after it the popup
+    forgets its conversation and the header drops `옆에 두기`; after a refused split the button
+    stays for another try. Without a conversation the header has no `옆에 두기`.
   - `새 탭으로 열기` (`toTab`): `tab.new` runs in the click itself, with the viewer
     tab's props and no handoff; with a place found (the current tab's id, viewer-tab.js
     `placeAfter`), the tab is made with `focus: false`, then moved right after the current
@@ -968,6 +977,9 @@ Remote machines and the path picker:
   come from its documentation and mods, not from a cut connection or a Windows machine here.
   A command that runs past its time gives hc's `[hc] timed out after <n> ms: ended` (exit
   124), counted as out of reach; the words of Herdr's own `exec` timeout are not known.
+- `hc read` gives the screen at once, but with `--lines` above 0 it can take 1 to 5 s for a
+  terminal left alone a while: herdr-core fetches the history from the terminal's holder. So
+  the picker lists the screen's paths first and the history's after.
 - The picker reads the terminal with `hc read --lines 1000`, which gives a line the screen
   wrapped back whole, so a path longer than the terminal is wide is found. Outside backticks a path ends at a space or one of `'"()[]{}<>|,;*=`.
 - The picker closes only after the pick is settled (up to about 0.4 s while it waits for a
@@ -1014,7 +1026,7 @@ Limits and assumptions:
 - Line numbers in a path (`app.ts:12`) are ignored; the file shows from the top.
 - No web addresses, no binary files (`pdf`, `zip`), no keyboard navigation between blocks,
   no cmd+E, no `{{placeholders}}`. A cmd-click on a path with an extension outside
-  `extensions.json` (`txt`, say) opens it in its default app on this Mac, and does nothing
+  `extensions.json` (`diff`, say) opens it in its default app on this Mac, and does nothing
   in a remote space.
 - Herdr 0.1.17 or newer (`install.mjs` refuses an older one), and a personal layout whose
   `link_handlers` names `side-viewer`. In a layout without it a cmd-click goes to Herdr's
@@ -1053,7 +1065,7 @@ Set up: Herdr 0.1.17 or newer, a personal layout in use (clone a shipped one wit
 in Herdr print the paths of a markdown file, a code file and an image, as an absolute
 path, a relative path, a path with a line number (`app.ts:12`), a `~/` path and a path in
 code formatting. Have it also print, each followed by a space or the end of the line, the
-absolute path of a `.txt` file, `/tmp/side-viewer-nope.md` (no such file), the markdown
+absolute path of a `.diff` file, `/tmp/side-viewer-nope.md` (no such file), the markdown
 file's absolute path with `를` stuck to its end, the same path with ` 를` after a space,
 its relative path with ` 파일.` after a space, and a bare file name, `RECIPE.md`.
 
@@ -1076,11 +1088,11 @@ its relative path with ` 파일.` after a space, and a bare file name, `RECIPE.m
    becomes the code with line numbers and syntax colors, in an editor you can type in (step
    18). `←` appears; clicking it shows the markdown again, and `←` is gone.
 5. Cmd-click the image path: the picture shows in the same viewer, no wider than the pane,
-   and shrinks as the pane is narrowed. A `.log` or `.csv` file shows as code without
-   colors.
+   and shrinks as the pane is narrowed. A `.txt`, `.log` or `.csv` file shows as code
+   without colors.
 6. In another tab without a viewer, cmd-click a path: a viewer popup shows it, and that
    tab's pane count stays. Esc.
-7. Clicks that pass, with the viewer showing. The `.txt` path opens in its default app, and
+7. Clicks that pass, with the viewer showing. The `.diff` path opens in its default app, and
    the viewer does not change. `/tmp/side-viewer-nope.md`: no side viewer opens or changes.
    The path with `를` stuck to it: no side viewer opens or changes; the same path with ` 를`
    after a space opens in the viewer, and so does the relative path with ` 파일.`.
@@ -1314,7 +1326,10 @@ covered by the tests only.
     row per file, name and dimmed folder: the files the conversation printed, the one
     printed last on top, each once, the line-number path without its number, the relative,
     `~/` and code-formatted ones too, and `RECIPE.md`, the bare name, when that file is in
-    the conversation terminal's folder. Neither `echo`ed path is there.
+    the conversation terminal's folder. Neither `echo`ed path is there. In a conversation
+    left alone a few minutes, the rows on its screen come first with a turning arc and
+    `이전 기록에서 경로를 더 찾는 중…` under them; within about 5 seconds older rows join below
+    and that line goes.
 47. Type a few letters of one name, in capitals: only paths holding them stay. Type `zzzz`:
     `맞는 경로가 없어요`. Clear it. ↓ and ↑ move the highlight, and ↓ on the last row goes to
     the first. Enter: the popup closes and the file shows in the side viewer beside the
@@ -1516,7 +1531,7 @@ language". Step 76 is in a space on another machine, with the setup of "The path
 remote spaces". Each step starts in a tab with an agent's conversation and no side viewer;
 close any first. Have the conversation print the absolute paths of the repository's
 `docs/samples/markdown-sample.md` and `docs/samples/code-sample.md`, of
-`~/side-viewer-check/markdown-sample.md` and `~/side-viewer-check/main.js`, of a `.txt`
+`~/side-viewer-check/markdown-sample.md` and `~/side-viewer-check/main.js`, of a `.diff`
 file, and `/tmp/side-viewer-nope.md`, each followed by a space or the end of the line. The
 popup's own handling of a side viewer that takes no request within 0.4 s, of a popup or
 tab move Herdr refuses, and of a tab the user picks after a popup went while its new tab was
@@ -1530,7 +1545,7 @@ not here.
     `Finder에서 보기`, `×`; no `편집됨` or `저장`. Esc closes it. Open it again and click
     outside it: it closes. Again, and `×`: it closes. `herdr-app status` reports no mod
     error and `"overlays": []`.
-67. Clicks that pass. The `.txt` path opens in its default app and no popup shows.
+67. Clicks that pass. The `.diff` path opens in its default app and no popup shows.
     `/tmp/side-viewer-nope.md`: nothing happens, no popup.
 68. Read only. Cmd-click `~/side-viewer-check/markdown-sample.md` and note
     `stat -f %m ~/side-viewer-check/markdown-sample.md` first. Click `원문`, click into the
@@ -1554,11 +1569,11 @@ not here.
     conversation with the document rendered from the top. Cmd-click `main.js`: the side
     viewer takes it, the pane count stays, and no popup shows. Click the side viewer and
     press `cmd-o`: the rows are that conversation's paths. Esc, then close the side viewer.
-73. Keep beside fails. Open a second terminal pane in the tab and run in it
-    `echo ~/side-viewer-check/markdown-sample.md; sleep 10; exit`. Cmd-click the printed
-    path in that pane: a popup. Once that pane has closed, click `옆에 두기`: a
+73. Keep beside fails. With no side viewer in the tab, open a second terminal pane in it
+    and run `echo ~/side-viewer-check/markdown-sample.md; sleep 10; exit` there. Cmd-click
+    the printed path in that pane: a popup. Once that pane has closed, click `옆에 두기`: a
     notification `옆에 둘 수 없어요`, `대화 pane이 닫혀서 그 옆에 열 수 없어요. 팝업은 그대로
-    둘게요.`, and the popup stays. Esc.
+    둘게요.`, and the popup stays with no `옆에 두기` in its header. Esc.
 74. New tab. Cmd-click the repository's `markdown-sample.md`, click `원문` and scroll down,
     then `새 탭으로 열기`: a tab named `markdown-sample.md` opens right after the current
     one and shows, with the document rendered from the top, and the popup is gone. Again,

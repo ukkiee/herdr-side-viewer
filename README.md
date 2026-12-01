@@ -88,7 +88,9 @@ alone.
   (`a.md:12`, `a.md:12:3`, `a.md:12-20`; the number is dropped) and paths in backticks. Only
   files with an extension in the [list](#extensions) that exist on that terminal's machine,
   newest (lowest on screen) first, each once, at most 30. Each row shows the file name and
-  its folder.
+  its folder. The screen's paths show at once; older ones from the lines above join below
+  them when Herdr has read those, which can take a few seconds in a terminal left alone a
+  while. Until then a spinner under the list says `Looking further back for paths…`.
 - **Picking.** Type to keep only the paths that contain what you typed (case ignored). ↑↓
   move, Enter or a click opens. Esc, the `Esc` button or a click beside the popup closes it
   and changes nothing.
@@ -128,8 +130,8 @@ are. Herdr does not keep it: after a restart it is gone.
   conversation and closes the popup. That conversation becomes the one that last sent a file
   to the tab, so the tab's next cmd-clicks go to this viewer, with no popup. A popup from a
   terminal without a conversation (a layout's terminal block) has no `Keep Beside`. When the
-  conversation pane has closed meanwhile, a notification says `Couldn't keep it beside` and
-  the popup stays.
+  conversation pane has closed meanwhile, a notification says `Couldn't keep it beside`, the
+  popup stays, and `Keep Beside` leaves its header.
 - **`Open in New Tab`** opens the same viewer tab as a side viewer's button (see
   [Open in a new tab](#open-in-a-new-tab)), and the popup closes once the tab is right after
   the current one and shown. Until then `Open in New Tab`, `Keep Beside`, `×` and Esc do
@@ -461,7 +463,7 @@ the link rule in `mod.json` is made from it, and the viewer reads it.
 |---|---|
 | Markdown | `md` `markdown` `mdx` |
 | Image | `png` `jpg` `jpeg` `jpe` `gif` `webp` `svg` `svgz` |
-| Code | `log` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
+| Code | `log` `txt` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
 
 ## Limits
 
@@ -471,7 +473,7 @@ the link rule in `mod.json` is made from it, and the viewer reads it.
   never reaches the viewer (see [Turn on cmd-click](#turn-on-cmd-click)).
 - **Line numbers are ignored.** Clicking or picking `app.ts:12` shows the file from the top.
 - **Everything not in the list opens in its default app**: files without an extension and
-  extensions outside the list, `txt`, `diff` and `patch` among them. In a remote space a
+  extensions outside the list, `diff` and `patch` among them. In a remote space a
   cmd-click on them does nothing.
 - **Every `.ts` file opens as code**, a `.ts` video (MPEG-2) too. The header's
   `Open in Default App` hands it to the app macOS would use.

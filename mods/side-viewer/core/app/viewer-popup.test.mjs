@@ -175,11 +175,17 @@ test("a tab.new Herdr refuses keeps the popup open with Herdr's words, and place
 
 test("keep beside splits the conversation, then closes the popup; with no conversation pane it stays and says so", () => {
   const host = exitsHost();
-  popupExits(host).keepBeside({ file: FILE, space: "s1", conversation: "p1" }, FILE);
+  assert.equal(popupExits(host).keepBeside({ file: FILE, space: "s1", conversation: "p1" }, FILE), "kept");
   assert.deepEqual(names(host), ["pane.split", "close"]);
   const gone = exitsHost();
-  popupExits(gone).keepBeside({ file: FILE, space: "s1", conversation: "p7" }, FILE);
+  assert.equal(popupExits(gone).keepBeside({ file: FILE, space: "s1", conversation: "p7" }, FILE), "gone");
   assert.deepEqual(names(gone), ["notify"]);
+});
+
+test("a split Herdr refuses keeps the popup and says so, but tells the conversation pane is not gone", () => {
+  const host = exitsHost({ refuse: ["pane.split"] });
+  assert.equal(popupExits(host).keepBeside({ file: FILE, space: "s1", conversation: "p1" }, FILE), "refused");
+  assert.deepEqual(names(host), ["notify"]);
 });
 
 test("a popup Herdr refuses is told with Herdr's words under the popup's title", () => {

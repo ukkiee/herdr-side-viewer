@@ -8,7 +8,7 @@
 import { div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { hc, focused, panes, spaces, machines, readTextFile, appHome, closeOverlay, props, settings, shared } from "herdr";
-import { conversationOf, pathCandidates, existingPaths, filterPaths, readFailureOf, pickerFailureOf } from "../../../core/app/path-picker.js";
+import { conversationOf, pathCandidates, existingPaths, filterPaths, readFailureOf, pickerFailureOf, findPaths } from "../../../core/app/path-picker.js";
 import { listHeightOf, pickerWidthOf, ROW, CARD_PAD, CARD_GAP, INPUT_HEIGHT } from "../logic/picker-size.js";
 import { machineOf, spaceValue } from "../../../core/app/machine.js";
 import { CONVERSATIONS_KEY } from "../../../core/app/sent-conversation.js";
@@ -28,6 +28,8 @@ export class PathPicker {
     // finding | listed | none | elsewhere | unreachable | windows | failed | opening
     this.state = "finding";
     this.paths = [];
+    // Whether the history above the screen is still being read for older paths.
+    this.more = false;
     this.at = 0;
     this.reason = "";
     this.handle = cx.focus_handle();
@@ -63,23 +65,38 @@ export class PathPicker {
       this.state = "unreachable";
       return;
     }
+    this.more = true;
     cx.spawn(async (cx) => {
       try {
-        this.paths = await this.existing();
-        this.state = this.paths.length ? "listed" : "none";
+        const paths = await findPaths((lines) => this.existing(lines), (found) => this.list(found, cx));
+        this.more = false;
+        this.list(paths, cx);
       } catch (error) {
+        this.more = false;
         ({ state: this.state, reason: this.reason } = pickerFailureOf(error));
+        cx.notify();
       }
-      cx.notify();
     });
   }
 
-  // The machine's home comes first: a Windows machine already fails there, where `sh` cannot
-  // start, before its terminal is read for paths it could not check.
-  async existing() {
+  // Paths found so far, the screen's or the full list (path-picker.js findPaths). The
+  // highlight stays on its path as older paths join. Once a pick is opening they are dropped.
+  list(paths, cx) {
+    if (this.state !== "finding" && this.state !== "listed") return;
+    const highlighted = this.shown()[this.at];
+    this.paths = paths;
+    this.state = paths.length ? "listed" : "none";
+    this.at = Math.max(0, this.shown().indexOf(highlighted));
+    cx.notify();
+  }
+
+  // The paths in the conversation terminal's screen and `lines` of history above it that are
+  // files on its machine. The machine's home comes first: a Windows machine already fails
+  // there, where `sh` cannot start, before its terminal is read for paths it could not check.
+  async existing(lines) {
     const access = accessOf(this.machine);
     const home = await access.home();
-    const read = await hc(["read", this.conversation.terminal, "--lines", "1000"]);
+    const read = await hc(["read", this.conversation.terminal, "--lines", String(lines)]);
     if (read.code !== 0) throw readFailureOf(read);
     const groups = JSON.parse(await readTextFile(`${appHome()}/mods/side-viewer/extensions.json`));
     const candidates = pathCandidates({ text: read.stdout, cwd: this.conversation.cwd, home, groups });
@@ -162,11 +179,11 @@ export class PathPicker {
         else return;
         cx.stop_propagation();
       })
-      .child(this.renderCard(t, shown, status, viewport, zoom));
+      .child(this.renderCard(t, tr, shown, status, viewport, zoom));
   }
 
   // The card draws the frame Herdr draws around its own picker popup.
-  renderCard(t, shown, status, viewport, zoom) {
+  renderCard(t, tr, shown, status, viewport, zoom) {
     return v_flex().id("svp-card").flex_none().w(pickerWidthOf(viewport?.width, zoom)).min_h(0).p(CARD_PAD).gap(CARD_GAP)
       .bg(t.popover).rounded(12).border_1().border_color(t.border).shadow_lg()
       .text_size(13).text_color(t.foreground)
@@ -183,7 +200,16 @@ export class PathPicker {
         : status === null
           ? v_flex().id("svp-list").flex_none().h(listHeightOf(shown.length, viewport?.height, zoom)).overflow_y_scrollbar().track_scroll(this.scroll)
             .children(shown.map((path, i) => this.renderRow(t, path, i)))
-          : div().flex_none().px(10).pb(6).text_color(t.muted).child(status));
+          : div().flex_none().px(10).pb(6).text_color(t.muted).child(status))
+      .when(this.state === "listed" && this.more, (el) => el.child(this.renderMore(t, tr)));
+  }
+
+  // Under the screen's paths while older ones are still being looked for: the finding
+  // spinner with a line that says so. It goes once the full list replaces them.
+  renderMore(t, tr) {
+    return h_flex().flex_none().h(20).px(10).pb(2).gap(8).items_center().text_size(11.5).text_color(t.muted)
+      .child(spinner(14))
+      .child(wordsOf(tr)("picker.more"));
   }
 
   // While paths are being found: a spinner where the status line starts, as far below the
