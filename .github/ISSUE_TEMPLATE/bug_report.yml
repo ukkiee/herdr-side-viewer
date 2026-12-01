@@ -1,0 +1,91 @@
+name: Bug report
+description: Something in Side Viewer doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. You can write it in Korean.
+
+        A security problem doesn't go here: report it privately as [SECURITY.md](https://github.com/ukkiee/herdr-side-viewer/blob/main/SECURITY.md) says.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, with the notice or error text if there was one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a state anyone can set up, such as a new markdown file with a few lines.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: herdr-version
+    attributes:
+      label: Herdr version
+      description: The output of `herdr-app --version`.
+      placeholder: herdr-app 0.x.y
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      description: The macOS version. If the space runs on another machine, give that machine's OS and version too.
+      placeholder: macOS x.y
+    validations:
+      required: true
+  - type: dropdown
+    id: space
+    attributes:
+      label: Space
+      description: The space the file is in.
+      options:
+        - A space on this Mac
+        - A remote space on a Linux machine
+        - A remote space on another Mac
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it happened
+      description: How you opened the file and where it showed. Pick all that apply.
+      multiple: true
+      options:
+        - cmd-click
+        - Path picker (cmd-o)
+        - Side viewer
+        - Viewer popup
+        - Viewer tab (Open in New Tab)
+        - ">_ on a shell block"
+        - node install.mjs
+  - type: input
+    id: file-type
+    attributes:
+      label: File type
+      description: The extension of the file you opened, such as `md`, `ts` or `svg`.
+  - type: textarea
+    id: errors
+    attributes:
+      label: Errors from herdr-app status
+      description: Run `herdr-app status` while the problem shows and paste its `errors` list. Take out anything private, such as host names, addresses or paths.
+      render: json
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: A screenshot or a short screen recording, if it helps. Drag the files here.
