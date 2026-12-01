@@ -3,8 +3,9 @@
 **English** | [한국어](README.ko.md)
 
 A side viewer for the [Herdr](https://herdr.dev) desktop app (0.1.17 or newer), macOS only.
-Cmd-click a file path in an agent's conversation and the file opens in a pane to the right of
-it, instead of in another app, also in a space on another machine. Read markdown drawn block
+Cmd-click a file path in an agent's conversation and the file opens in Herdr instead of in
+another app, also in a space on another machine: in the side viewer to the right of the
+conversation when its tab has one, else in a popup over the window. Read markdown drawn block
 by block, read and edit code with syntax colors, look at images, save with cmd+S, give a file
 a tab of its own, and put a document's shell command into a terminal's input line. `cmd-o`
 lists the paths a conversation printed and opens the one you pick, for the paths a cmd-click
@@ -32,7 +33,10 @@ can't reach.
   without running it (except when a zsh's keys differ from the ones the viewer remembers, or
   the terminal's interrupt character was changed, see [Limits](#limits)).
 - **Path picker** (`cmd-o`): a popup of the file paths in the focused conversation; pick
-  one to open it beside the conversation (see [The path picker](#the-path-picker-cmd-o)).
+  one to open it where a cmd-click would (see [The path picker](#the-path-picker-cmd-o)).
+- **Viewer popup**: with no side viewer in the conversation's tab, a cmd-click or a pick
+  opens the file in a popup over the window, for reading, and splits no pane. `Keep Beside`
+  puts it in a side viewer right of the conversation (see [The viewer popup](#the-viewer-popup)).
 - **Remote spaces**: in a space on a Linux machine or another Mac, the viewer shows, edits
   and saves that machine's files, and `>_` types into a shell there (see
   [Remote spaces](#remote-spaces)).
@@ -57,14 +61,16 @@ does this only in a personal layout (see [Turn on cmd-click](#turn-on-cmd-click)
   `plan.md 를`, it does.
 - **Bare file names are not links.** Herdr does not make `RECIPE.md` or `c.json:3` a link,
   so a cmd-click on them does nothing; [the path picker](#the-path-picker-cmd-o) finds them.
-- **Where it opens.** Beside the clicked conversation, the pane you clicked in, not the
-  focused one. A side viewer showing in that tab takes the file, so no pane is added;
-  otherwise a new viewer splits off to the right of the conversation. That pane becomes the
-  conversation that last sent a file to the tab. A terminal a layout draws without a pane
-  has no conversation: a viewer showing in its space takes the file, and with none the click
-  goes on as below.
-- **Everything else goes on.** A path the viewer can't show, or a file that doesn't exist,
-  goes on to Herdr's usual opener on this Mac (the file's default app) and does nothing in a
+- **Where it opens.** It depends on the clicked conversation, the pane you clicked in, not
+  the focused one. A side viewer showing in that tab takes the file, so no pane is added, and
+  that pane becomes the conversation that last sent a file to the tab. Otherwise, or when
+  that viewer doesn't take it within about 0.4 s, the file opens in a
+  [viewer popup](#the-viewer-popup) over the window, and no pane is split. A terminal a layout
+  draws without a pane has no conversation: a side viewer showing in its space takes the file,
+  one the layout placed too, and when none takes it within about 0.4 s it opens in a viewer
+  popup without `Keep Beside`.
+- **Everything else goes on.** A path the viewer can't show, a file that doesn't exist, or a
+  click whose popup Herdr can't open goes on to Herdr's usual opener on this Mac (the file's default app) and does nothing in a
   remote space.
 - **Remote spaces.** On Linux and macOS machines a cmd-click works the same, on that
   machine's files. On a Windows machine it does nothing.
@@ -72,7 +78,7 @@ does this only in a personal layout (see [Turn on cmd-click](#turn-on-cmd-click)
 ### The path picker (cmd-o)
 
 `cmd-o` opens a popup at the top of the window with the file paths the focused conversation
-printed, and opens the one you pick in the side viewer. It works the same in a space on this
+printed, and opens the one you pick where a cmd-click would. It works the same in a space on this
 Mac and in a [remote space](#remote-spaces). It is there for what a cmd-click can't reach:
 bare file names (`RECIPE.md`), paths scrolled off the screen, and use from the keyboard
 alone.
@@ -87,8 +93,10 @@ alone.
   move, Enter or a click opens. Esc, the `Esc` button or a click beside the popup closes it
   and changes nothing.
 - **Where it opens.** A side viewer showing in the conversation's tab takes the file, so no
-  pane is added; otherwise a new viewer splits off to the right of the conversation. The
-  popup closes once that is settled, within about half a second.
+  pane is added; otherwise, or when that viewer doesn't take it within about 0.4 s, the file
+  opens in a [viewer popup](#the-viewer-popup). The picker closes once that is settled,
+  within about half a second. When Herdr can't open the popup, a notification says so and the
+  picker stays open for another pick.
 - **Focus.** With focus on a side viewer beside a conversation, the picker reads the
   conversation that last sent a file to that tab (by cmd-click or this picker) while it is
   still a terminal in the tab, else the tab's conversation (an agent's terminal first).
@@ -98,6 +106,46 @@ alone.
   start, `This conversation shows no file path to open.`,
   `No path matches.`, the two remote notices below, and `Couldn't look for paths: <reason>`
   for any other failure (the terminal closed, say).
+
+### The viewer popup
+
+With no side viewer showing in the conversation's tab, a cmd-click or a pick opens the file in
+a **viewer popup**: a dialog in the middle of the window, 0.8 of its width and height, over
+the dimmed window. It shows the file as a side viewer does, and the tab's panes stay as they
+are. Herdr does not keep it: after a restart it is gone.
+
+- **Closing.** Esc, a click outside the popup, or the header's `×` (`Close`).
+- **Read only.** Nothing in it takes typing, a checkbox click changes nothing, and cmd+S does
+  nothing, so an Esc or a stray click can't lose an edit. The `Rendered | Source` switch,
+  a code block's copy button, links and `←` work as in a side viewer, and it reloads when
+  the file changes on disk. To edit, keep it beside or open it in a new tab.
+- **No `>_`** on shell blocks: a popup has no viewer pane to open a shell below. Keep it
+  beside to use `>_`.
+- **Header buttons**, left to right: `Keep Beside`, `Open in New Tab`,
+  `Open in Default App`, `Show in Finder` and `×`. A file on another machine has no
+  `Open in Default App` or `Show in Finder`, as in a side viewer.
+- **`Keep Beside`** opens a side viewer of the shown file to the right of the clicked
+  conversation and closes the popup. That conversation becomes the one that last sent a file
+  to the tab, so the tab's next cmd-clicks go to this viewer, with no popup. A popup from a
+  terminal without a conversation (a layout's terminal block) has no `Keep Beside`. When the
+  conversation pane has closed meanwhile, a notification says `Couldn't keep it beside` and
+  the popup stays.
+- **`Open in New Tab`** opens the same viewer tab as a side viewer's button (see
+  [Open in a new tab](#open-in-a-new-tab)), and the popup closes once the tab is right after
+  the current one and shown. Until then `Open in New Tab`, `Keep Beside`, `×` and Esc do
+  nothing; the rest of the popup, such as the `Rendered | Source` switch, still works. When the tab can't be moved
+  or shown, a notification says `Couldn't switch to the new tab` and then the popup closes;
+  the tab is still open, so pick it from the tab bar. Each click opens one tab. A click beside
+  the popup, or a new popup, still closes it meanwhile: when Herdr lists the tab within about
+  0.2 s, it is moved and shown then, unless you have switched to another tab by then, which
+  stays shown. If that fails, you switched, or the tab isn't listed in time, the tab stays
+  unshown and the same notification comes.
+- **From the top.** A viewer you keep beside or open in a new tab starts at the top of the
+  document, rendered.
+- **One popup at a time.** A new popup closes the one shown before. `cmd-o` over a popup
+  opens the path picker on top of it, and the pick opens as above: with no side viewer in the
+  tab, its popup takes the old one's place.
+- **Remote spaces.** A popup from a space on another machine shows that machine's file.
 
 ### Remote spaces
 
@@ -159,7 +207,8 @@ viewer tabs then stay on that machine. Linux and macOS machines are supported.
   to type; back on the rendering, what was typed is drawn. An empty (or blank) code file
   opens as an empty code view. An empty `svgz` or picture still gets only the notice.
   An `svgz` has no source view. The sources wrap long
-  lines to the pane; the code view does not. All three have line numbers.
+  lines to the pane; the code view does not. All three have line numbers. In a
+  [viewer popup](#the-viewer-popup) none of them takes typing.
 - **Edited.** Once you change something, the header shows `Edited` and a `Save`
   button. cmd+S or the button writes the file and both go away; so does undoing your
   change by hand. cmd+S with nothing changed does nothing. That spot in the header is the
@@ -190,7 +239,8 @@ viewer tabs then stay on that machine. Linux and macOS machines are supported.
 
 ### Open in a new tab
 
-The header's `Open in New Tab` button (the leftmost of the three icons on the right, there
+The header's `Open in New Tab` button (the first icon on the right, after `Keep Beside` in a
+viewer popup, there
 while a file is drawn, not on a notice such as `Too large to open in the viewer.` or
 `This file no longer exists.`) opens a
 **viewer tab**: a tab right after the current one, in the same space, holding only a side
@@ -220,7 +270,7 @@ and the viewer you left shows the disk text.
   selected or edited. A code block in a list is indented with the item's text, one in a quote
   sits inside the quote's bar.
 - **`>_` on shell blocks.** A block with no language or with `sh`, `shell`, `bash`, `zsh`,
-  `fish` or `console` also has a `>_` button. It opens a shell pane below the viewer and
+  `fish` or `console` also has a `>_` button (not in a viewer popup). It opens a shell pane below the viewer and
   types the command into its input line. It does not press Enter and does not touch the
   clipboard: check it, then press Enter yourself. The shell is zsh and starts in the folder of
   the conversation terminal beside the viewer (in a viewer tab, the document's folder). With
@@ -287,7 +337,9 @@ There is no switch.
   tab once that pane shows, when the viewer starts again or takes a file; never from the
   focus), all of those of tabs still open and the
   latest 50 of the rest, so a viewer that starts again (after a mod file is saved or the app
-  restarts) does not put back a conversation another file was sent from since.
+  restarts) does not put back a conversation another file was sent from since. The viewer
+  popup shown last keeps its overlay id under `side-viewer.popup`, so the next popup closes
+  it.
 - **Your files**: the mod writes a file when you save it or click a checkbox in it, on the
   machine of the viewer's space.
 - **Another machine's home**: `>_` in a remote space writes its command to

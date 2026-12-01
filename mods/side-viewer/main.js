@@ -1,6 +1,7 @@
 // Side viewer: shows one file in a pane beside the conversation. A cmd-click (link.js) or
-// the path picker opens it through open-beside.js with
-// `pane.split {direction: "right", mod: "side-viewer", props: {file, space?, id, conversation?}}`.
+// the path picker opens a file through open-beside.js: in the side viewer of the conversation's
+// tab, else in a viewer popup, a copy of this view that Herdr shows above the window with the
+// props of viewer-popup.js popupProps.
 // This file holds the viewer's state and most of its talk with Herdr: reading, saving,
 // taking open requests (request.js), watching and viewer tabs. The shown file is read on the
 // machine of the viewer's space (machine.js) through file-access.js. Two parts that keep their
@@ -10,9 +11,9 @@
 // image-view.js, notice-view.js), which get what to show and callbacks from here.
 // The decisions live in modules without Herdr imports, each with its own tests: document.js,
 // views.js, image-copies.js, svg-preview.js, history.js, request.js, links.js,
-// edit-state.js, viewer-tab.js, checkbox.js, markdown-blocks.js, code-blocks.js,
-// markdown-images.js, terminal-insert.js, sent-conversation.js, machine.js,
-// remote-results.js and file-probe.js.
+// edit-state.js, viewer-tab.js, viewer-popup.js, open-file.js, checkbox.js,
+// markdown-blocks.js, code-blocks.js, markdown-images.js, terminal-insert.js,
+// sent-conversation.js, machine.js, remote-results.js and file-probe.js.
 import { View, div } from "gpui-kit";
 import { v_flex, EditorState } from "gpui-base";
 import { props, readTextFile, writeTextFile, nextCommand, home, appHome, theme, settings, exec, watchFolder, run, spaces, focused, panes, notify, shared, setShared, machines, closeOverlay } from "herdr";
@@ -23,7 +24,7 @@ import { failureOf, unavailable } from "./core/ports/remote-results.js";
 import { readProbe, PROBE } from "./core/app/file-probe.js";
 import { viewOf, blockerOf, showsLoading, refreshOf, waitsForRead, settledProbe, sameProbe, editable, editorOf, imageState, editedContentOf, blankSvg, sourceOnlySvg, rendersEmpty } from "./core/domain/views.js";
 import { noEdits, typed, unsaved, shownText, saveOf, saved, diskRead, statusOf, discarded, overwritten, startSave, takeEdit, putEdit, checkboxToggled, writeFailed } from "./core/domain/edit-state.js";
-import { handoffFile, handoffId, handoffText, handoffFrom, tabProps, viewerTabOf, tabName, placeAfter, newTabOf, ownTab, unplacedNotice } from "./core/app/viewer-tab.js";
+import { handoffFile, handoffId, handoffText, handoffFrom, tabProps, viewerTabOf, tabName, placeAfter, placeTab, ownTab, unplacedNotice } from "./core/app/viewer-tab.js";
 import { toggleCheckbox } from "./core/domain/checkbox.js";
 import { kindOf, copyName, sizeOf, staleCopies, olderCopies, FOLDER, LIST } from "./core/app/image-copies.js";
 import { PREVIEW_FOLDER, previewName, pictureOf } from "./core/app/svg-preview.js";
@@ -44,6 +45,7 @@ import { LANGS, translator, systemLang, askAgainAfter } from "./core/i18n/i18n.j
 import { machineOf } from "./core/app/machine.js";
 import { accessOf } from "./adapters/out/file-access.js";
 import { openBeside } from "./adapters/out/open-beside.js";
+import { popupOf, popupExits, popupFailedNotice, featuresOf, POPUP_KEY, popupToClose } from "./core/app/viewer-popup.js";
 import { CONVERSATIONS_KEY, OPENINGS_KEY, afterStart, afterRequest } from "./core/app/sent-conversation.js";
 import { PathPicker } from "./adapters/in/picker/picker-view.js";
 
@@ -67,18 +69,21 @@ function setChanged(key, before, after) {
   if (JSON.stringify(after) !== JSON.stringify(before)) setShared(key, after);
 }
 
-// How long a new viewer tab is looked for in spaces(), and how often.
-const PLACE_WAIT_MS = 3000;
-const PLACE_STEP_MS = 50;
-
 export default class SideViewer extends View {
   init(given, cx) {
-    // The copy cmd-o opens as a popup is the path picker (picker-view.js), not a viewer: it
-    // takes no requests, since it would answer them itself, and reads no file.
-    if (props()?.overlay ?? given?.overlay) {
+    // A viewer popup (viewer-popup.js) is a viewer above the window, closed with
+    // closeOverlay(props().overlay). Any other copy Herdr shows as an overlay is the path
+    // picker cmd-o opens (picker-view.js), not a viewer: it takes no requests, since it would
+    // answer them itself, and reads no file.
+    this.popup = popupOf(props()) ?? popupOf(given);
+    if (!this.popup && (props()?.overlay ?? given?.overlay)) {
       this.picker = new PathPicker({ open: (pick, cx) => this.openPicked(pick, cx), tr: this.words() }, cx);
       this.askLang(cx, 0);
       return;
+    }
+    // A popup's keep beside, new tab, × and Esc, one at a time (viewer-popup.js popupExits).
+    if (this.popup) {
+      this.exits = popupExits({ run, spaces, focused, panes, notify, close: () => closeOverlay(props().overlay), words: () => this.words() });
     }
     this.file = null;
     this.visits = start();
@@ -153,13 +158,17 @@ export default class SideViewer extends View {
     // than a viewer beside a conversation. Its props say so, and they never change.
     const tab = viewerTabOf(props()) ?? viewerTabOf(given);
     this.viewerTab = Boolean(tab);
+    // What this kind of viewer can do (viewer-popup.js featuresOf): a popup only reads.
+    this.features = featuresOf({ ...given, ...props() });
     // The space value its opener gave (machine.js), which never changes. Without one the
     // viewer is on this Mac.
     this.space = props()?.space ?? given?.space ?? null;
-    // A viewer split off a conversation carries its opening (open-beside.js). Only
+    // A viewer split off a conversation carries its opening (viewer-popup.js besideSplit). Only
     // the first start of that opening changes the sent conversation (sent-conversation.js
-    // takeOpening), however often this copy starts again.
-    this.takeOpened(given);
+    // takeOpening), however often this copy starts again. A popup carries none and leaves
+    // the sent conversation alone.
+    if (!this.popup) this.takeOpened(given);
+    else this.replacePopup(given);
     // A viewer tab starts with an empty history, as every new copy does: back only returns
     // to files opened in this tab.
     this.show(given?.file ?? props()?.file, cx);
@@ -201,6 +210,11 @@ export default class SideViewer extends View {
   openTab(cx) {
     const file = this.file;
     if (!file) return;
+    if (this.popup) {
+      const placing = this.exits.toTab(file, this.space);
+      if (placing) cx.spawn((cx) => placing((ms) => cx.sleep(ms)));
+      return;
+    }
     // Taken now, while the click is handled: focused() is this viewer's tab.
     const before = spaces();
     const place = placeAfter(before, focused());
@@ -226,28 +240,30 @@ export default class SideViewer extends View {
         return;
       }
       if (handoff) this.handedOff(file, cx);
-      if (place && !(await this.placeTab(before, place, cx))) notify(unplacedNotice(file, this.words()));
+      // A tab Herdr refused to move or show is still open, with no notification: moved
+      // already when only tab.select was refused, else where Herdr put it.
+      const placed = place ? await placeTab({ spaces, run, sleep: (ms) => cx.sleep(ms) }, { before, place }) : null;
+      if (placed === "missing") notify(unplacedNotice(file, this.words()));
       this.redraw(cx);
     });
   }
 
-  // tab.new returns nothing and puts the tab where Herdr puts new tabs, so the new tab is
-  // found by comparing the space's tabs, then moved after this viewer's tab and shown.
-  // spaces() may lag the command, so it is asked again for a while. Returns whether the tab
-  // was found.
-  async placeTab(before, place, cx) {
-    for (let waited = 0; waited <= PLACE_WAIT_MS; waited += PLACE_STEP_MS) {
-      const id = newTabOf(before, spaces(), place.space);
-      if (id) {
-        try {
-          run("tab.move", { id, index: place.index });
-          run("tab.select", { id });
-        } catch {}
-        return true;
-      }
-      await cx.sleep(PLACE_STEP_MS);
+  // One viewer popup at a time: a popup that opens while another is shown closes that one
+  // (viewer-popup.js popupToClose) and leaves its own overlay id in shared state for the next.
+  // The id is set only when it changes, since setting shared state draws every mod again; a
+  // start again after a mod file is saved finds its own id there and does nothing.
+  replacePopup(given) {
+    const own = props()?.overlay ?? given?.overlay ?? null;
+    const shown = shared(POPUP_KEY);
+    const other = popupToClose({ shown, own });
+    // herdr.d.ts does not say what closeOverlay does with another mod copy's id or one already
+    // closed (Esc, a click beside it); whatever it does, this popup still opens.
+    if (other) {
+      try {
+        closeOverlay(other);
+      } catch {}
     }
-    return false;
+    if (typeof own === "string" && own) setChanged(POPUP_KEY, shown, own);
   }
 
   // The edits of `file` went to a viewer tab: this viewer shows the disk text again.
@@ -307,7 +323,8 @@ export default class SideViewer extends View {
           this.document.act(cx);
           continue;
         }
-        if (command !== "show") continue;
+        // A popup takes no request: the side viewer of a tab does (featuresOf).
+        if (command !== "show" || !this.features.requests) continue;
         const folder = `${appHome()}/data/side-viewer`;
         const request = await takeRequest(files, { folder, answered: this.answered, now: Date.now(), space: this.space, spaces: spaces() });
         if (!request) continue;
@@ -346,12 +363,21 @@ export default class SideViewer extends View {
     this.unfilled = after.unfilled;
   }
 
-  // The path picker's pick, opened beside the conversation as a cmd-click opens a file
-  // (open-beside.js). The popup closes only once that is settled: a closed copy's tasks are
-  // cancelled, and the wait would end with them.
+  // The path picker's pick, opened as a cmd-click opens a file (open-beside.js): in the side
+  // viewer of the conversation's tab, else in a viewer popup. The picker closes only once that
+  // is settled: a closed copy's tasks are cancelled, and the wait would end with them. A popup
+  // Herdr refuses leaves the picker open with its list, and a notification with Herdr's words.
   //   conversation: the conversation's pane id; space: its space value (machine.js)
   openPicked({ file, conversation, space }, cx) {
-    cx.spawn((cx) => openBeside({ file, conversation, space, kind: "picker", sleep: (ms) => cx.sleep(ms), settle: () => closeOverlay(props().overlay) }));
+    const fail = (error) => notify(popupFailedNotice(error, this.words()));
+    cx.spawn(async (cx) => {
+      const opened = await openBeside({ file, conversation, space, kind: "picker", sleep: (ms) => cx.sleep(ms), settle: () => closeOverlay(props().overlay), fail })
+        .catch((error) => {
+          fail(error);
+          return false;
+        });
+      if (!opened) this.picker.reopen(cx);
+    });
   }
 
   // Changing the shown file. Every way of opening a file ends here, and it is the only place
@@ -689,7 +715,7 @@ export default class SideViewer extends View {
   makeEditor(content, syntax, options) {
     const font = settings()?.font_family;
     const editor = EditorState.new({
-      value: shownText(this.edits, content.file, content.text), readonly: false, ...options,
+      value: shownText(this.edits, content.file, content.text), ...options, readonly: !this.features.edit,
       ...(content.language ? { language: content.language } : {}),
       ...(typeof font === "string" && font ? { font_family: font } : {}),
       syntax,
@@ -773,6 +799,7 @@ export default class SideViewer extends View {
   // A click on a checkbox in the rendering, at source line `line` (checkbox.js). A file
   // without edits is saved at once; with edits, the click joins them (edit-state.js).
   toggleCheckbox(line, cx) {
+    if (!this.features.checkbox) return;
     const content = this.content;
     const file = content.file;
     if (content.state !== "markdown" || !file) return;
@@ -841,7 +868,27 @@ export default class SideViewer extends View {
 
   // Keys reach here while the viewer or the editor inside it holds the keyboard.
   keyDown(event, cx) {
-    if (event.keystroke === "cmd-s" && this.save(cx)) cx.stop_propagation();
+    // Herdr's Esc closes the top dialog, but the editor of the source or the code view may
+    // keep the key from it, so a popup closes itself as well.
+    if (this.popup && event.key === "escape") {
+      this.closePopup();
+      cx.stop_propagation();
+      return;
+    }
+    if (this.features.edit && event.keystroke === "cmd-s" && this.save(cx)) cx.stop_propagation();
+  }
+
+  // The header's ×, and Esc, on a viewer popup.
+  closePopup() {
+    this.exits?.close();
+  }
+
+  // Herdr's last call to a copy that goes. A viewer popup that a click beside it or the next
+  // popup closed while its new tab was being placed places that tab now, or says it could not,
+  // as when the user is on another tab by then (viewer-popup.js closed()): the placing task is
+  // cancelled after this.
+  async close(cx) {
+    await this.exits?.closed((ms) => cx.sleep(ms));
   }
 
   toggleRaw(cx) {
@@ -1032,8 +1079,8 @@ export default class SideViewer extends View {
       onLink: (url) => this.document.post((cx) => this.followLink(url, cx)),
       takeCard: this.codeCards.drawing(part.from),
       images: this.images.forDocument(part.file),
-      onTerminal: (command) => this.document.post((cx) => this.insertIntoTerminal(command, cx)),
-      onCheckbox: (line) => this.document.post((cx) => this.toggleCheckbox(line, cx)),
+      onTerminal: this.features.terminal ? (command) => this.document.post((cx) => this.insertIntoTerminal(command, cx)) : null,
+      onCheckbox: this.features.checkbox ? (line) => this.document.post((cx) => this.toggleCheckbox(line, cx)) : null,
       tr: this.words(),
     });
   }
@@ -1050,6 +1097,8 @@ export default class SideViewer extends View {
       state: this.content.state,
       raw: this.raw,
       remote: access.remote || Boolean(place.unlisted),
+      features: this.features,
+      conversation: this.popup?.conversation ?? null,
       status: statusOf(this.edits, this.file, tr, this.away(access)),
       tr,
       onBack: (cx) => this.goBack(cx),
@@ -1057,9 +1106,11 @@ export default class SideViewer extends View {
       onSave: (cx) => this.save(cx),
       onDiscard: (cx) => this.discard(cx),
       onOverwrite: (cx) => this.overwrite(cx),
+      onBeside: () => this.exits?.keepBeside(this.popup, this.file),
       onNewTab: (cx) => this.openTab(cx),
       onDefaultApp: (cx) => this.openDefaultApp(cx),
       onFinder: (cx) => this.revealInFinder(cx),
+      onClose: () => this.closePopup(),
     };
   }
 

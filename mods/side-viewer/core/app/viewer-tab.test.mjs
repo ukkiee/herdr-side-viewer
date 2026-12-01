@@ -1,7 +1,7 @@
 // node --test: what a viewer tab is given when it opens, and where it goes, without Herdr.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { handoffFile, handoffId, handoffText, handoffFrom, tabProps, viewerTabOf, tabName, placeAfter, newTabOf, ownTab, unplacedNotice } from "./viewer-tab.js";
+import { handoffFile, handoffId, handoffText, handoffFrom, tabProps, viewerTabOf, tabName, placeAfter, newTabOf, ownTab, unplacedNotice, placeTab, placeNow } from "./viewer-tab.js";
 import { translator } from "../i18n/i18n.js";
 import { machineOf } from "./machine.js";
 
@@ -81,10 +81,9 @@ const BEFORE = [
   space("s2", [tab("u1", 1)]),
 ];
 
-test("the new tab goes right after the tab the viewer is in, in the same space", () => {
-  assert.deepEqual(placeAfter(BEFORE, { space: "s1", tab: "t2" }), { space: "s1", index: 3 });
-  assert.deepEqual(placeAfter(BEFORE, { space: "s1", tab: "t3" }), { space: "s1", index: 4 });
-  assert.deepEqual(placeAfter(BEFORE, { space: "s2", tab: "u1" }), { space: "s2", index: 2 });
+test("the new tab goes after the tab the viewer is in, named by its id, in the same space", () => {
+  assert.deepEqual(placeAfter(BEFORE, { space: "s1", tab: "t2" }), { space: "s1", tab: "t2" });
+  assert.deepEqual(placeAfter(BEFORE, { space: "s2", tab: "u1" }), { space: "s2", tab: "u1" });
 });
 
 test("without a known tab there is no place to put the new one", () => {
@@ -114,12 +113,12 @@ test("a new tab that never shows up in spaces() is announced by its name, not le
 test("the unplaced-tab notice in both languages names the tab by its file name", () => {
   assert.deepEqual(unplacedNotice(FILE, translator("ko")), {
     title: "새 탭으로 넘어가지 못했어요",
-    body: "'plan.md' 탭은 열었지만 찾지 못해서 자리를 옮기거나 보여 주지 못했어요. 탭 막대에서 고르세요.",
+    body: "'plan.md' 탭은 열었지만 지금 탭 바로 뒤로 옮기거나 보여 주지 못했어요. 탭 막대에서 고르세요.",
     level: "warning",
   });
   assert.deepEqual(unplacedNotice(FILE, translator("en")), {
     title: "Couldn't switch to the new tab",
-    body: "The 'plan.md' tab was opened but couldn't be found to move or show. Pick it from the tab bar.",
+    body: "The 'plan.md' tab was opened but couldn't be moved right after this tab or shown. Pick it from the tab bar.",
     level: "warning",
   });
 });
@@ -142,4 +141,120 @@ test("a missing or broken handoff is ignored", () => {
   assert.equal(handoffFrom(noFile, { id: "a1", now: NOW }), null);
   const relative = JSON.stringify({ id: "a1", at: NOW / 1000, file: "notes/plan.md", edit: EDIT });
   assert.equal(handoffFrom(relative, { id: "a1", now: NOW }), null);
+});
+
+test("placeTab says whether the new tab was moved and shown, refused, or never listed", async () => {
+  const before = [{ id: "s1", tabs: [{ id: "t1", index: 1 }] }];
+  const after = [{ id: "s1", tabs: [{ id: "t1", index: 1 }, { id: "t9", index: 2 }] }];
+  const place = { space: "s1", tab: "t1" };
+  const ran = [];
+  const ok = { spaces: () => after, run: (command, args) => ran.push([command, args]), sleep: async () => {} };
+  assert.equal(await placeTab(ok, { before, place }), "placed");
+  assert.deepEqual(ran, [["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }]]);
+  for (const refused of ["tab.move", "tab.select"]) {
+    const run = (command) => { if (command === refused) throw new Error("refused"); };
+    assert.equal(await placeTab({ ...ok, run }, { before, place }), "refused");
+  }
+  assert.equal(await placeTab({ ...ok, spaces: () => before }, { before, place }), "missing");
+});
+
+test("placeTab finds the tab it goes after again just before moving: a tab closed before it still leaves the new tab right after it", async () => {
+  const before = [space("s1", [tab("a", 1), tab("t1", 2), tab("c", 3)])];
+  const after = [space("s1", [tab("t1", 1), tab("c", 2), tab("t9", 3)])];
+  const ran = [];
+  const host = { spaces: () => after, run: (command, args) => ran.push([command, args]), sleep: async () => {} };
+  assert.equal(await placeTab(host, { before, place: { space: "s1", tab: "t1" } }), "placed");
+  assert.deepEqual(ran, [["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }]]);
+});
+
+test("a new tab listed before the tab it goes after moves to that tab's place, which it leaves to the new tab", async () => {
+  const before = [space("s1", [tab("t1", 1), tab("t2", 2)])];
+  const after = [space("s1", [tab("t9", 1), tab("t1", 2), tab("t2", 3)])];
+  const ran = [];
+  const host = { spaces: () => after, run: (command, args) => ran.push([command, args]), sleep: async () => {} };
+  assert.equal(await placeTab(host, { before, place: { space: "s1", tab: "t1" } }), "placed");
+  assert.deepEqual(ran[0], ["tab.move", { id: "t9", index: 2 }]);
+});
+
+test("placeTab moves nothing once the tab it goes after is gone, and says the tab is not placed", async () => {
+  const before = [space("s1", [tab("t1", 1), tab("t2", 2)])];
+  const after = [space("s1", [tab("t2", 1), tab("t9", 2)])];
+  const ran = [];
+  const host = { spaces: () => after, run: (command, args) => ran.push([command, args]), sleep: async () => {} };
+  assert.equal(await placeTab(host, { before, place: { space: "s1", tab: "t1" } }), "missing");
+  assert.deepEqual(ran, []);
+});
+
+test("placeNow places in one try, without waiting, and says null while spaces() does not list the new tab yet", () => {
+  const before = [space("s1", [tab("t1", 1)])];
+  const place = { space: "s1", tab: "t1" };
+  const ran = [];
+  const run = (command, args) => ran.push([command, args]);
+  assert.equal(placeNow(before, run, { before, place }), null);
+  assert.deepEqual(ran, []);
+  assert.equal(placeNow([space("s1", [tab("t1", 1), tab("t9", 2)])], run, { before, place }), "placed");
+  assert.deepEqual(ran, [["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }]]);
+});
+
+test("placeTab looks for the new tab only as long as it is given", async () => {
+  const before = [space("s1", [tab("t1", 1)])];
+  let waited = 0;
+  let asked = 0;
+  const host = { spaces: () => { asked++; return before; }, run: () => {}, sleep: async (ms) => { waited += ms; } };
+  assert.equal(await placeTab(host, { before, place: { space: "s1", tab: "t1" }, wait: 200 }), "missing");
+  assert.ok(waited <= 250, String(waited));
+  assert.ok(asked <= 5, String(asked));
+});
+
+
+// A host whose focused() names the tab the user is on; `switchOn` names a command after which
+// the user is on another tab.
+function guardedHost({ focus = { space: "s1", tab: "t1" }, switchOn = null } = {}) {
+  const ran = [];
+  let shown = focus;
+  return {
+    ran,
+    pick: (tab) => { shown = tab ? { space: "s1", tab } : null; },
+    spaces: () => [space("s1", [tab("t1", 1), tab("t2", 2), tab("t9", 3)])],
+    run: (command, args) => {
+      ran.push([command, args]);
+      if (command === switchOn) shown = { space: "s1", tab: "t2" };
+    },
+    focused: () => shown,
+    sleep: async () => {},
+  };
+}
+const GUARDED = { before: [space("s1", [tab("t1", 1), tab("t2", 2)])], place: { space: "s1", tab: "t1" } };
+
+test("given focused(), placeTab places the tab while the clicked tab is still the shown one", async () => {
+  const host = guardedHost();
+  assert.equal(await placeTab(host, GUARDED), "placed");
+  assert.deepEqual(host.ran, [["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }]]);
+});
+
+test("given focused(), placeTab runs neither command once the user is on another tab, or on none, and says the tab is left", async () => {
+  for (const picked of ["t2", null]) {
+    const host = guardedHost();
+    host.pick(picked);
+    assert.equal(await placeTab(host, GUARDED), "left", String(picked));
+    assert.deepEqual(host.ran, [], String(picked));
+  }
+  const elsewhere = guardedHost({ focus: { space: "s2", tab: "t1" } });
+  assert.equal(await placeTab(elsewhere, GUARDED), "left");
+  assert.deepEqual(elsewhere.ran, []);
+});
+
+test("given focused(), placeTab looks again before tab.select: a tab the user picked after the move stays picked", async () => {
+  const host = guardedHost({ switchOn: "tab.move" });
+  assert.equal(await placeTab(host, GUARDED), "left");
+  assert.deepEqual(host.ran, [["tab.move", { id: "t9", index: 2 }]]);
+  assert.deepEqual(host.focused(), { space: "s1", tab: "t2" });
+});
+
+test("without focused(), placeTab places the tab whichever tab is shown, as a side viewer's new tab does", async () => {
+  const host = guardedHost();
+  host.pick("t2");
+  delete host.focused;
+  assert.equal(await placeTab(host, GUARDED), "placed");
+  assert.deepEqual(host.ran, [["tab.move", { id: "t9", index: 2 }], ["tab.select", { id: "t9" }]]);
 });

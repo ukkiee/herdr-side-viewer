@@ -102,6 +102,13 @@ export class PathPicker {
     closeOverlay(props().overlay);
   }
 
+  // Herdr refused the popup a pick asked for (main.js openPicked): the list is back for
+  // another pick.
+  reopen(cx) {
+    if (this.state === "opening") this.state = "listed";
+    cx.notify();
+  }
+
   move(by, cx) {
     const count = this.shown().length;
     if (!count) return;

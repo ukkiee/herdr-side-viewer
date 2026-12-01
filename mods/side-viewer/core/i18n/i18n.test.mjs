@@ -9,6 +9,7 @@ import { pickLang, readAppleLanguages, systemLang, askAgainAfter, translator, TA
 import { noticeFor } from "../domain/document.js";
 import { noticeOf } from "../app/terminal-insert.js";
 import { unplacedNotice } from "../app/viewer-tab.js";
+import { besideFailedNotice } from "../app/viewer-popup.js";
 
 test("the first preferred language decides: Korean when it is Korean, English otherwise", () => {
   assert.equal(pickLang(["ko-KR"]), "ko");
@@ -71,6 +72,7 @@ test("a part that words a sentence, called without a translator, throws instead 
   assert.throws(() => noticeFor("empty"), /translator/);
   assert.throws(() => noticeOf({ state: "failed" }), /translator/);
   assert.throws(() => unplacedNotice("/a/plan.md"), /translator/);
+  assert.throws(() => besideFailedNotice(), /translator/);
   assert.equal(noticeFor("empty", translator("ko")), "이 파일은 비어 있어요.");
 });
 
@@ -82,6 +84,18 @@ test("the path picker's status lines are the spec's sentences in Korean and are 
   for (const key of ["picker.none", "picker.elsewhere"]) {
     assert.notEqual(en(key), key);
     assert.doesNotMatch(en(key), /[가-힣]/);
+  }
+});
+
+test("keep beside and its failure speak both languages: the conversation closed, the popup stays", () => {
+  const ko = translator("ko"), en = translator("en");
+  assert.equal(ko("header.beside"), "옆에 두기");
+  assert.deepEqual(besideFailedNotice(ko), { title: "옆에 둘 수 없어요", body: "대화 pane이 닫혀서 그 옆에 열 수 없어요. 팝업은 그대로 둘게요.", level: "warning" });
+  const notice = besideFailedNotice(en);
+  assert.equal(notice.level, "warning");
+  for (const words of [en("header.beside"), notice.title, notice.body]) {
+    assert.ok(words.trim());
+    assert.doesNotMatch(words, /[가-힣]|^(header|alerts)\./);
   }
 });
 

@@ -189,11 +189,15 @@ test("a pick opens in the side viewer shown in the conversation's tab", () => {
   assert.deepEqual(openTargetOf({ conversation: "p1", panes: PANES }), { viewer: "p3" });
 });
 
-test("without a shown side viewer in its tab a pick splits the conversation to the right", () => {
+test("without a shown side viewer in its tab a pick opens in a viewer popup, splitting nothing", () => {
   const alone = [conversation, viewerTab];
-  assert.deepEqual(openTargetOf({ conversation: "p1", panes: alone }), { split: { pane: "p1", direction: "right" } });
+  assert.deepEqual(openTargetOf({ conversation: "p1", panes: alone }), { popup: { conversation: "p1" } });
   const zoomed = [{ ...conversation, zoomed: true }, viewer];
-  assert.deepEqual(openTargetOf({ conversation: "p1", panes: zoomed }), { split: { pane: "p1", direction: "right" } });
+  assert.deepEqual(openTargetOf({ conversation: "p1", panes: zoomed }), { popup: { conversation: "p1" } });
+});
+
+test("a conversation panes() no longer lists opens in a viewer popup", () => {
+  assert.deepEqual(openTargetOf({ conversation: "p7", panes: PANES }), { popup: { conversation: "p7" } });
 });
 
 // A pick of /b/plan.md in the conversation studio/p7 of the remote space studio/s3, at AT.

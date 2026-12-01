@@ -1,6 +1,7 @@
 # Side Viewer
 
-Cmd-click a file path in an agent's conversation and the file opens in a pane to the right:
+Cmd-click a file path in an agent's conversation and the file opens in the side viewer to the
+right of it, or, when its tab has none, in a **viewer popup** over the window that only reads:
 markdown rendered block by block in the manner of Warp, with code blocks as cards; code and
 text in an editor with line numbers and syntax colors; images as pictures. The markdown and
 svg sources and the code can be edited and saved with cmd+S. A viewer already showing takes
@@ -22,7 +23,8 @@ them; an English screen shows the matching entries of the `messages-*.js` tables
 "Language" under How it behaves).
 
 One pane, to the right of the conversation the file came from (the clicked pane for a
-cmd-click, the picker's conversation for a pick). `background` fill, `foreground` text.
+cmd-click, the picker's conversation for a pick), or a viewer popup with the same parts
+(below). `background` fill, `foreground` text.
 Top to bottom:
 
 - **Header**, 40px tall, 12px side padding, 8px between items, a 1px `border` line under it.
@@ -46,11 +48,16 @@ Top to bottom:
     `렌더링 | 원문`, two cells in a 24px tall box with a 1px `border`, radius 5. The cell
     shown is filled with `hover` in `foreground`; the other is `muted` and switches on click.
   - **Buttons**, which never shrink: each a 24×24 square, radius 4, a 14px icon in `muted`,
-    `hover` background under the pointer, a tooltip, 2px apart. While a markdown document,
+    `hover` background under the pointer, a tooltip, 2px apart. In a viewer popup with a
+    conversation, first `옆에 두기` (keep beside, `beside.svg`). While a markdown document,
     code, an image or an svg is drawn, `새 탭으로 열기` (open in a new tab); for every file
     `기본 앱으로 열기` (open in the default app) and `Finder에서 보기` (show in Finder). A
     notice has only those two. A file on another machine has neither of the two
-    (machine.js, `headerActions`), so its notice has no buttons.
+    (machine.js, `headerActions`), so its notice has none of them; a viewer popup's notice
+    keeps `×`, and `옆에 두기` when it has a conversation. A viewer popup ends with
+    `×` (tooltip `닫기`), a 16px letter in `muted` like back's arrow. `옆에 두기` and `×`
+    follow the `beside` and `close` features of the viewer's kind (viewer-popup.js
+    `featuresOf`).
   - With no file the name reads `Side Viewer` and there are no buttons.
 - **Body**, one of:
   - **Markdown view**: a scrolling column as wide as the pane, 28px side and 24px vertical
@@ -123,6 +130,11 @@ parts:
   `대화 터미널을 클릭한 뒤 단축키를 다시 눌러 주세요`, `경로를 찾지 못했어요: <reason>`, or the two
   remote notices above.
 
+The **viewer popup** is a Herdr dialog (`openOverlay`, `kind: "dialog"`), in the middle of
+the window, 0.8 of its width and 0.8 of its height, over the dimmed window. It holds the same
+header and body as a pane, with `옆에 두기` and `×` in the header, no status or `저장`, and
+no `>_` on the cards.
+
 ## How it behaves
 
 The mod shows files, not agents, so it has no agent statuses.
@@ -137,8 +149,10 @@ The mod shows files, not agents, so it has no agent statuses.
   - The conversation is the clicked pane, `source.pane`, not the focused one
     (`linkOpening`): the listed pane with that id, else, for a remote terminal, the one
     under `<source.machine>/`. `source.space` gives the space value (machine.js); no space
-    passes. A click from no listed pane (a layout's terminal block) has no conversation: it
-    still goes to a viewer showing in that space, but never splits a pane.
+    passes. A click from no listed pane (a layout's terminal block) has no conversation: its
+    request goes out whatever `panes()` lists, since a side viewer a layout placed is not in
+    `panes()`; a side viewer showing in that space takes it, else it opens in a viewer popup
+    with no conversation.
   - A remote terminal whose machine `machines()` lists as `unavailable` passes at once.
   - The file (`linkFile`): `link.path` when Herdr resolved it (a path on this Mac). Else
     `link.raw`: a file URI (`file:/…`, `file:///…`, `file://<host>/…`, any case) gives its
@@ -156,28 +170,30 @@ The mod shows files, not agents, so it has no agent statuses.
     missing file passes.
   - Any failure on the way (a machine out of reach, a Windows machine, `extensions.json`
     not readable under the app home) passes.
-  - Otherwise the file opens beside the conversation (open-beside.js, below) and the
-    handler returns `"handled"`. Without a conversation and with no viewer taking it, or
-    when Herdr refuses the split (the conversation closed meanwhile), it passes.
+  - Otherwise the file opens in the tab's side viewer or a viewer popup (open-beside.js,
+    below) and the handler returns `"handled"`. A popup Herdr refuses to open makes it
+    return `"pass"`.
 
   A click that passes (`"pass"`) goes to the next mod in the layout's `link_handlers`; when
   all pass, Herdr opens a path of this Mac with its usual opener (the file's default app)
   and does nothing for a path in a remote space. A path whose extension is not in the rule
   (`txt`, say) never reaches the mod. The handler has 30 seconds to answer (Herdr's limit);
   a load or handler error stops the click, shows a toast and appears in `herdr-app status`.
-- **Reuse** (open-beside.js `openBeside`, shared by a cmd-click and a pick). A side viewer
-  showing in the conversation's tab (`openTargetOf`; one behind another pane's zoom doesn't
-  count) takes the file: the pane count stays and only the content changes. The opener
+- **Reuse** (open-beside.js `openBeside`, which gives core/app/open-file.js `openFile` Herdr,
+  shared by a cmd-click and a pick). A side viewer showing in the conversation's tab
+  (`openTargetOf`; one behind another pane's zoom doesn't count; without a conversation no
+  check, the request goes out first) takes the file: the pane count stays and only the content changes. The opener
   removes `answer-*` files older than a minute (request.js `CLEAR_ANSWERS`), writes `request.json` (`{"id","file","at","space","conversation"}`, id
   `<seconds>-link-<random>` for a cmd-click and `<seconds>-picker-<random>` for a pick,
   `conversation` the conversation's address on this screen, read only by viewers on this
   screen), runs `side-viewer.show`, looks for `answer-<id>` 8 times every 50 ms, and is done
-  once it is there. No answer: it takes the answer's name itself and splits as below. A
-  failed request write splits too. With no viewer showing in that tab (none, or only in
-  another tab), it runs at once `pane.split {pane: <conversation>, direction: "right", mod:
-  "side-viewer", props: {file, space, conversation, id}}` (path-picker.js `pickedSplit`):
-  `pane` is the conversation's address on this screen, the props' `conversation` its id
-  without the `<machine>/` prefix, and `id` the request's id, naming this opening. A viewer
+  once it is there. No answer: it takes the answer's name itself and opens a viewer popup as
+  below. A failed request write opens one too. With a conversation and no viewer showing in
+  its tab (none, or only in another tab), it runs at once `openOverlay({mod: "side-viewer", kind: "dialog",
+  width: 0.8, height: 0.8, props: {popup: true, file, space, conversation}})`
+  (viewer-popup.js `popupOverlay`), `conversation` being the conversation's address on this
+  screen or null; no pane is split. A popup Herdr refuses resolves `openFile` false and hands
+  Herdr's error to its `fail`; `settle` does not run. A viewer
   takes only a request for its own space (request.js), and a side without a space value (a
   viewer opened with no `space` in its props) counts as this Mac. A request without a
   string `conversation` is taken with none.
@@ -206,7 +222,8 @@ The mod shows files, not agents, so it has no agent statuses.
   and that pane shows, without starting again; the props' conversation is not written again.
   Props without an `id` (a viewer tab's, or an older version's) change nothing. Each write also drops tabs `panes()`
   no longer has, and the map and the list are set only when they change, since `setShared` draws every mod
-  again. The picker popup never writes it. The shell pane's folder and the picker's
+  again. The picker popup and a viewer popup never write it; a viewer popup's `옆에 두기`
+  does, through its new viewer's opening. The shell pane's folder and the picker's
   conversation follow the tab's entry while that pane is a terminal in the tab; a pane that
   closed or moved to another tab falls back to the tab's first agent terminal. One tab with
   two viewers shares one entry.
@@ -226,9 +243,62 @@ The mod shows files, not agents, so it has no agent statuses.
   Enter or a click picks; Esc, the `Esc` button or a click beside the card closes it.
   A failed `hc read` shows its JSON error's `message` in `경로를 찾지 못했어요: <reason>`;
   `failureOf` sorts out "unreachable" and "windows" first.
-- **Opening a pick** (main.js `openPicked`). The pick opens beside the picker's
-  conversation as a cmd-click does ("Reuse" above, `kind` `picker`). The popup closes once
-  that is settled: when a viewer's answer is there, or just before the split.
+- **Opening a pick** (main.js `openPicked`). The pick opens for the picker's conversation
+  as a cmd-click does ("Reuse" above, `kind` `picker`). The picker closes once that is
+  settled: when a viewer's answer is there, or just after the viewer popup opened. A popup
+  Herdr refuses leaves the picker open: a notification `파일을 팝업으로 열지 못했어요`
+  (warning) with Herdr's words, and the picker back at its list (`reopen`) for another pick.
+- **Viewer popup** (viewer-popup.js, main.js). The copy Herdr opens with popup props
+  (`popupOf`) is a viewer, not the picker: `init` looks for them before taking an overlay
+  copy for the picker. It reads, watches and follows links as a side viewer does, on the
+  machine of its `space`, and `featuresOf` takes away what it can't do: its editors are
+  read-only, a checkbox click and cmd-S do nothing, shell cards get no `>_`, and
+  `side-viewer.show` makes it take no `request.json` (a `side-viewer.click` still reaches
+  it). It never calls `takeOpened`, so the sent conversation and `side-viewer.openings` stay
+  as they were.
+  - Its ways out, `옆에 두기`, `새 탭으로 열기`, `×` and Esc, go through viewer-popup.js
+    `popupExits`, which closes it with `closeOverlay(props().overlay)`.
+  - Closing: Esc and a click beside it close the dialog in Herdr; the viewer also closes
+    itself on Esc, and `×` closes it.
+  - `옆에 두기` (`keepBeside`): `pane.split` right of the popup's conversation with
+    `besideSplit`, then the popup closes. That is path-picker.js `pickedSplit` for the shown
+    file with a new opening id `<seconds>-beside-<n>`: `pane.split {pane: <conversation>,
+    direction: "right", mod: "side-viewer", props: {file, space, conversation, id}}`, `pane`
+    the conversation's address on this screen and the props' `conversation` its id without
+    the `<machine>/` prefix. The new viewer takes that opening
+    as any split viewer does, so the conversation becomes the tab's sent conversation. A
+    conversation pane `panes()` no longer lists, or a split Herdr refuses, leaves the popup
+    open with the notification `옆에 둘 수 없어요` / `대화 pane이 닫혀서 그 옆에 열 수 없어요.
+    팝업은 그대로 둘게요.` (warning). Without a conversation the header has no `옆에 두기`.
+  - `새 탭으로 열기` (`toTab`): `tab.new` runs in the click itself, with the viewer
+    tab's props and no handoff; with a place found (the current tab's id, viewer-tab.js
+    `placeAfter`), the tab is made with `focus: false`, then moved right after the current
+    tab and shown (`placeNow`: in the click when `spaces()` lists the tab already, else
+    `placeTab` in a task). The popup closes itself only after that: once both `tab.move` and
+    `tab.select` ran, or after the notification that they could not. The current tab's index is looked up just before the move, so a tab closed before
+    it meanwhile does not shift the place. A `tab.move` or `tab.select` Herdr refuses, a
+    current tab `spaces()` no longer lists, or a tab `spaces()` does not list within 3
+    seconds, gives the notification `새 탭으로 넘어가지 못했어요` and then closes the popup,
+    so each click makes one tab and nothing is kept to try again. The notification names no
+    place for the tab: a refused `tab.select` leaves it moved already, a refused `tab.move`
+    where Herdr put it. While a placing task runs, `새 탭으로 열기`, `옆에 두기`, `×` and
+    Esc do nothing; the rest of the popup, `렌더링 | 원문` too, still works. A click beside
+    the popup or the next popup still closes it: the popup's `close(cx)` (`popupExits`
+    `closed`) takes the placing over, and the placing task stops before its next try at
+    placing (`placeTab` `stop`), so the commands go out once. It looks for the tab for up to
+    200 ms and tries to place it. Just before `tab.move` and before `tab.select` it reads
+    `focused()` (`placeTab` `focused`, given only here): when the space and tab there are
+    not the clicked ones, or `focused()` is null, that command and the rest are not run, so a
+    tab the user picked after the popup went stays shown. That, a refused command, a current
+    tab no longer listed, or a tab not listed in time gives the notification, once, and the
+    tab stays unshown. A switch between the look and its command, with no wait between, is
+    not caught. While the popup is open, and for a side viewer's `새 탭으로 열기`, the
+    shown tab is not looked at.
+    A refused `tab.new` keeps the popup and shows Herdr's words in a notification. Without a
+    place the tab opens where Herdr puts it and the popup closes.
+  - One popup: as it starts, a popup closes the overlay id in shared state `side-viewer.popup`
+    when it is another's (`popupToClose`), then writes its own id there (only when it
+    changes). A start again with its own id there closes nothing.
 - **Remote files.** The viewer's machine is its space's: the props' `space` value is
   looked up in `spaces()` at every read (machine.js `machineOf`), and a viewer without one is
   on this Mac. A viewer whose space is not listed yet (just after the app starts) shows
@@ -429,7 +499,8 @@ The mod shows files, not agents, so it has no agent statuses.
   "side-viewer", props: {file, viewerTab: true, handoff?, space?}}` (the viewer's space
   value, so the tab reads from the same machine), finds the new tab by comparing
   `spaces()` (every 50 ms with `cx.sleep`, up to 3 seconds), then `tab.move` right after the
-  viewer's tab and `tab.select`. Not found by then: a notification
+  viewer's tab, whose index is looked up just before the move, and `tab.select` (viewer-tab.js
+  `placeTab`). Not found by then, or the viewer's tab no longer listed: a notification
   `새 탭으로 넘어가지 못했어요` names the tab. Every click makes a tab. Unsaved edits go to `handoff-<id>.json` in the data
   folder, its id in the props; the new tab reads and deletes it (ignoring one older than 60
   seconds) and the viewer that opened it drops the edits. A viewer tab renames its tab
@@ -458,10 +529,15 @@ The mod shows files, not agents, so it has no agent statuses.
   drawn by the mod: a popup's `width` in px doesn't shrink with the window; the link rule's
   pattern is link-target.js `linkPattern` of `extensions.json`, every listed extension
   followed by the end or a character that can't continue an extension, and
-  `link-target.test.mjs` keeps the two equal). Opened with `pane.split {direction: "right", mod: "side-viewer", props:
+  `link-target.test.mjs` keeps the two equal). A viewer popup is not this overlay: it is
+  opened with `openOverlay {mod: "side-viewer", kind: "dialog", width: 0.8, height: 0.8,
+  props: {popup: true, file, space, conversation}}`, `conversation` the pane address with
+  its `<machine>/` prefix or null (overlay props are not stored, so ADR 0002 does not apply).
+  A side viewer is opened (a viewer popup's `옆에 두기`) with `pane.split {direction: "right", mod: "side-viewer", props:
   {file, space, id, conversation?}}`; `props.file` is the absolute path to show, `props.space`
   the space id without its `<machine>/` prefix (no machine name, ADR 0002), `props.id` the
-  opening's id (`[A-Za-z0-9_-]`, the request's id), `props.conversation` the pane id of the conversation that sent
+  opening's id (`[A-Za-z0-9_-]`), a new one, `<seconds>-beside-<n>` (viewer-popup.js
+  `besideSplit`), not the request's, `props.conversation` the pane id of the conversation that sent
   it, also without its `<machine>/` prefix. A viewer tab's props are
   `{file, viewerTab: true, handoff?, space?}`.
 - `keys.json` (repository root): `{"global": {"cmd-o": "mod.open:side-viewer"}}`, the key
@@ -492,10 +568,16 @@ The mod shows files, not agents, so it has no agent statuses.
     notices), `sent-conversation.js` (the shared-state keys `side-viewer.conversations` and
     `side-viewer.openings`; taking an opening once, remembering, forgetting and finding a
     tab's sent conversation), `viewer-tab.js` (props, handoff file, tab placement and name),
+    `open-file.js` (opening a file for a cmd-click and a pick, `openFile`: the order of the
+    request, the wait for an answer and the viewer popup, run with Herdr's functions it is
+    given),
     `machine.js` (the space value, the viewer's machine, the existence and home commands and
     their answers, `FIND_HC`, the header's actions), `path-picker.js` (candidates from
     terminal text, `CHECK_LIMIT` 200 and `PICK_LIMIT` 30, the filter, the conversation to
-    read, where a pick opens).
+    read, where a pick opens: the tab's side viewer or a viewer popup), `viewer-popup.js`
+    (a viewer popup's props and overlay, the split of `옆에 두기` and its failure notice, what
+    each kind of viewer can do (`featuresOf`), the shared-state key `side-viewer.popup` and
+    the popup to close, and its ways out, `popupExits`).
   - `core/ports/`, what an answer or a refusal from outside means: `remote-results.js`
     (`cksum` marks, refusal kinds, `unavailable`, remote save failures), `write-refusal.js`
     (a refused `writeTextFile` on this Mac: changed, permission, large or other).
@@ -520,8 +602,8 @@ The mod shows files, not agents, so it has no agent statuses.
   handler and the screens call. `file-access.js` is every touch of the shown files:
   `accessOf(machine)` gives one access per machine with `read`, `run`, `exists`, `home`,
   `mark` (`cksum`), `copy` (picture bytes), `key` (copy names) and `write` (saves, this
-  Mac's and another machine's). `open-beside.js` opens a file beside a conversation for a
-  cmd-click and a pick (the request, the wait for an answer, the split),
+  Mac's and another machine's). `open-beside.js` hands Herdr's functions to
+  core/app/open-file.js `openFile`, which opens a file for a cmd-click and a pick,
   `markdown-image-loader.js` makes the copies of pictures in markdown, and `shell-pane.js`
   runs `>_`.
 - Import direction, `adapters/in` → `core` ← `adapters/out`, checked by oxlint
@@ -530,7 +612,12 @@ The mod shows files, not agents, so it has no agent statuses.
   `domain/` imports only `domain/`, `i18n/` and `ports/`, `app/` any of `core/`, and
   `ports/` and `i18n/` only their own folder. `adapters/in/logic/` imports only `core/` and
   `logic/`. `core/` and `adapters/in/logic/` import no bare name (`herdr`, `gpui-*`,
-  `node:*`, `fs/promises`): they do no I/O, and the tests load them without Herdr. Nothing
+  `node:*`, `fs/promises`): they reach no file, command or Herdr of their own, and the tests
+  load them without Herdr. Three `core/app/` functions decide the order of Herdr calls and
+  get the calls as an argument, `host`: `openFile` (open-file.js; `open-beside.js` gives it
+  Herdr's reads, writes, `exec` and `openOverlay`), `popupExits` (viewer-popup.js) and
+  `placeTab` (viewer-tab.js; `main.js` gives both Herdr's `run`, `spaces` and the rest).
+  The caller runs them, so the file access and the commands are its; the tests give stand-ins. Nothing
   imports a root file (`main.js`, `link.js`). The lint also fails an import cycle
   (`import/no-cycle`, which covers the `*.test.mjs` files too; the folder rules leave them
   out). Each folder's import rules sit whole in one override: a later override that sets the
@@ -542,12 +629,14 @@ The mod shows files, not agents, so it has no agent statuses.
   not `main.js` or `link.js`, never above the mod root. The lint's folder rules match the
   import as written, so they rely on that form.
 - The words on screen, in `core/i18n/`, each a `{ en, ko }` table whose keys start with its area:
-  `messages-header.js` (`header.`: the switch, buttons, tooltips and the status),
+  `messages-header.js` (`header.`: the switch, buttons, tooltips and the status, among
+  them a viewer popup's `header.beside` and `header.close`),
   `messages-body.js` (`body.`: the notices and the picture error), `messages-alerts.js`
-  (`alerts.`: the `>_`, new-tab and remote link notifications), `messages-picker.js`
+  (`alerts.`: the `>_`, new-tab, remote link, keep-beside and refused-popup notifications,
+  `alerts.besideFailedTitle`, `alerts.besideFailedBody` and `alerts.popupFailedTitle`), `messages-picker.js`
   (`picker.`: the path picker's placeholder and lines; it borrows `body.unreachable` and
   `body.windows`). Values go in through `{name}` places.
-  The pure modules take `tr` as their last argument and speak English without it.
+  The pure modules take `tr` as their last argument; without it `wordsOf` throws.
   `i18n.test.mjs` checks that both languages have the same keys and places, that every key
   is used and every key used exists, that every call of a function that writes a sentence
   passes `tr`, and that no Korean screen words sit outside the tables.
@@ -558,7 +647,7 @@ The mod shows files, not agents, so it has no agent statuses.
 - `mods/side-viewer/link.js`: `handleLink`, the link handler mod.json's `link_handlers`
   turns on. It asks Herdr (`panes`, `appHome`, `readTextFile`, file-access.js) and leaves
   the decisions to link-target.js and the opening to open-beside.js.
-- Icons, in `mods/side-viewer/icons/`: `new-tab.svg`, `default-app.svg`, `finder.svg` (header, 14px), `copy.svg`,
+- Icons, in `mods/side-viewer/icons/`: `beside.svg`, `new-tab.svg`, `default-app.svg`, `finder.svg` (header, 14px), `copy.svg`,
   `check.svg`, `terminal.svg` (cards, 16px), 16×16, `checkbox-check.svg` (a checked
   box's mark, 10×10 with a 1.8 stroke), stroked in `currentColor`, and `spinner.svg` (the
   turning arc: 16px in the viewer, 14px in the picker, turned by `.spin(800)`), drawn with
@@ -566,7 +655,7 @@ The mod shows files, not agents, so it has no agent statuses.
   with no icon.
 - `herdr` functions: `props`, `readTextFile`, `writeTextFile`, `nextCommand`, `home`,
   `appHome`, `theme`, `settings`, `exec`, `watchFolder`, `run`, `spaces`, `focused`,
-  `panes`, `hc`, `notify`, `shared`, `setShared`, `machines`, `closeOverlay`
+  `panes`, `hc`, `notify`, `shared`, `setShared`, `machines`, `openOverlay`, `closeOverlay`
   (`readTextFile` and `exec` also with `{on: <machine>}`); `cx.spawn`, `cx.timer.every`, `cx.timer.after`, `cx.notify`
   (also `cx.notify(entity)` for a chunk view), `cx.new` with `entity.release()`,
   `cx.write_to_clipboard`, `cx.focus_handle`, `cx.sleep`, `cx.stop_propagation`. `gpui-kit`:
@@ -692,8 +781,8 @@ Platform:
   are `exec("sleep", ["0.05"])` on this Mac. Herdr gives it 30 seconds to answer.
 - `<mod>.<command>` reaches showing copies only, and says nothing about whether one took
   it. So the viewer answers by creating `answer-<id>` with `writeTextFile(path, text, null)`
-  (new files only), and `open-beside.js` takes that name itself before splitting, so a
-  viewer that wakes late cannot take the file as well.
+  (new files only), and `open-beside.js` takes that name itself before opening a viewer
+  popup, so a viewer that wakes late cannot take the file as well.
 - A mod can't import JSON and has no `import.meta.url`: the viewer reads
   `mods/side-viewer/extensions.json` under `appHome()` while it runs. A mod not installed
   there shows the "no view" notice for every file. The icon paths assume the same folder
@@ -882,7 +971,34 @@ Remote machines and the path picker:
 - The picker reads the terminal with `hc read --lines 1000`, which gives a line the screen
   wrapped back whole, so a path longer than the terminal is wide is found. Outside backticks a path ends at a space or one of `'"()[]{}<>|,;*=`.
 - The picker closes only after the pick is settled (up to about 0.4 s while it waits for a
-  viewer's answer): a closed popup's tasks are cancelled, which would end the wait.
+  viewer's answer, or once the viewer popup opened): a closed popup's tasks are cancelled,
+  which would end the wait. A popup Herdr refuses settles nothing, so the picker stays.
+- A link handler has no view, yet `openOverlay` works from it: link.js opens the viewer
+  popup itself, through open-beside.js.
+- `cmd-o` over a viewer popup opens the path picker on top of it and leaves the popup open.
+  A pick that opens a new popup closes the old one through `side-viewer.popup`.
+- A closed overlay's tasks are cancelled, so a viewer popup closes itself last: after
+  `pane.split` for `옆에 두기`, and for `새 탭으로 열기` after the tab has been moved and
+  shown, or after the notification that it could not be. `tab.new` runs in the click, not
+  in a task, and the tab is placed in the click too
+  when `spaces()` lists it already. The tab is made unshown (`focus: false`) so the popup
+  stays over the tab it was opened in until then, and the popup's ways out do nothing
+  meanwhile (`popupExits`). A click outside the popup, and the next popup, still close it
+  then: the placing task is cancelled, and the popup's `close(cx)`, which Herdr gives at
+  most 250 ms, takes the placing over and looks for the tab for 200 ms and places it; the
+  placing task, should it still wake, stops before its next try at placing. With the popup
+  gone the user may pick another tab meanwhile, so `close(cx)` checks `focused()` just
+  before `tab.move` and before `tab.select` and runs neither once the clicked tab is no
+  longer the shown one, with the notification instead. A tab `spaces()` lists only later
+  stays where Herdr put it, unshown, with the notification. The new viewer tab cannot
+  place itself: a copy starts the first time it shows, and an unshown tab has not shown.
+- Herdr's Esc closes the top dialog, but the editor of a popup's source or code view may keep
+  the key, so the viewer closes the popup on Esc as well.
+- `herdr.d.ts` does not say what `closeOverlay` does with another mod copy's id or one
+  already closed (Esc, a click beside it); the new popup calls it in a `try` and opens
+  whatever it does.
+- Overlay props are not stored: a viewer popup is gone after Herdr restarts, and its props
+  keep the conversation's `<machine>/` prefix.
 - A popup's `width` in px is a fixed size: Herdr doesn't shrink it to a narrower window, and
   a popup with no width doesn't follow its content either. Hence the whole-window frameless
   popup and the mod's own card, sized from `window.viewport_size()` (pixels) over
@@ -951,17 +1067,19 @@ its relative path with ` 파일.` after a space, and a bare file name, `RECIPE.m
 2. `herdr-app status` names the layout in use, and that layout's file under
    `~/.config/herdr-app/layouts/` has `"side-viewer"` in its root `"link_handlers"` (Herdr
    adds it the first time it sees the mod on that layout).
-3. With no side viewer in the tab, cmd-click the markdown path: a pane appears to the right
-   of the clicked conversation with the document rendered, the file name and folder in the
-   header. Close it and do the same for the relative path, the line-number path (shown from
-   the top), the `~/` path and the code-formatted path.
+3. With no side viewer in the tab, cmd-click the markdown path: no pane is added, and a
+   viewer popup shows the document rendered, the file name and folder in its header. Press
+   Esc and do the same for the relative path, the line-number path (shown from the top), the
+   `~/` path and the code-formatted path. On the last popup click `옆에 두기`: a pane
+   appears to the right of the clicked conversation with that file, and the popup is gone.
 4. Cmd-click the code path with the viewer showing: the pane count stays, the content
    becomes the code with line numbers and syntax colors, in an editor you can type in (step
    18). `←` appears; clicking it shows the markdown again, and `←` is gone.
 5. Cmd-click the image path: the picture shows in the same viewer, no wider than the pane,
    and shrinks as the pane is narrowed. A `.log` or `.csv` file shows as code without
    colors.
-6. In another tab without a viewer, cmd-click a path: a new pane appears in that tab.
+6. In another tab without a viewer, cmd-click a path: a viewer popup shows it, and that
+   tab's pane count stays. Esc.
 7. Clicks that pass, with the viewer showing. The `.txt` path opens in its default app, and
    the viewer does not change. `/tmp/side-viewer-nope.md`: no side viewer opens or changes.
    The path with `를` stuck to it: no side viewer opens or changes; the same path with ` 를`
@@ -1041,8 +1159,8 @@ each followed by a space or the end of the line. Keep a terminal open for the sh
 20. Edit `~/side-viewer-check/main.js` without saving. Cmd-click
     `~/side-viewer-check/markdown-sample.md`, then `←`: the edit and `편집됨` are back. Do
     it again through a link in the markdown rendering instead of a cmd-click. Then close the
-    pane: nothing asks. Cmd-click `~/side-viewer-check/main.js` again: it shows the disk
-    text, no `편집됨`.
+    pane: nothing asks. Cmd-click `~/side-viewer-check/main.js` again: a viewer popup shows
+    the disk text, no `편집됨`. Click `옆에 두기` to have a side viewer again.
 21. With nothing unsaved in `~/side-viewer-check/markdown-sample.md`, run
     `echo '밖에서 더한 줄' >> ~/side-viewer-check/markdown-sample.md`: the view reloads by
     itself. Now edit it without saving and run the same `echo` again: the content is not
@@ -1156,8 +1274,8 @@ each followed by a space or the end of the line. Keep a terminal open for the sh
     open System Settings → General → Language & Region and put English first under
     Preferred Languages; `defaults read -g AppleLanguages` now prints an English tag first.
     The viewer stays Korean. Cmd-click `~/side-viewer-check/main.js` in a tab without a
-    viewer: the new viewer and the one already open are both English within a few seconds.
-    Then, in a viewer:
+    viewer: the viewer popup it opens and the side viewer already open are both English
+    within a few seconds. Esc, then, in the side viewer:
     - the markdown's switch reads `Rendered | Source`, and the tooltips read
       `Open in New Tab`, `Open in Default App` and `Show in Finder`;
     - type in the source: `Edited` and `Save` (tooltip `Save (⌘S)`). Run step 21's `echo`:
@@ -1203,8 +1321,9 @@ covered by the tests only.
     conversation, with the pane count unchanged. `cmd-o` and a click on a row: the same.
     `cmd-o` then Esc, `cmd-o` then the `Esc` button, `cmd-o` then a click beside the card:
     each closes it and nothing else changes.
-48. Close the side viewer, click the conversation's terminal, `cmd-o`, pick a file: a new
-    viewer splits off to the right of the conversation.
+48. Close the side viewer, click the conversation's terminal, `cmd-o`, pick a file: it
+    shows in a viewer popup, and no pane is added. Click `옆에 두기`: a side viewer opens to
+    the right of the conversation.
 49. Click the side viewer beside the conversation and press `cmd-o`: the same rows as from
     the terminal. In a viewer tab (step 35), `cmd-o` shows
     `대화 터미널을 클릭한 뒤 단축키를 다시 눌러 주세요`. In a terminal whose screen is empty (`clear`),
@@ -1248,17 +1367,19 @@ printf '# home\n' > ~/side-viewer-remote.md && echo '~/side-viewer-remote.md'
     `box.svg` and `code-sample.md` (from the relative path, number dropped) on top (on a Mac the relative one may show under `/private/tmp`), `link.md` among them, and
     no `missing.md`. Then narrow the pane until the long `aaa…a.md` path wraps on screen, `clear`,
     run the `find` again and `cmd-o`: the long path is listed too.
-52. Cmd-click in that terminal, one at a time, with no side viewer in the tab at first. The
-    absolute path of `markdown-sample.md` from the `find` list: a side viewer opens right of
-    the terminal with the document, the folder `/tmp/side-viewer-remote/docs/samples` in
-    its header. `docs/samples/code-sample.md:12` (relative, with a line number):
-    `code-sample.md` in the same viewer, from the top, and the pane count stays.
-    `~/side-viewer-remote.md`: that machine's file, its heading `home`. `$PWD/missing.md`:
-    nothing happens, and the viewer keeps its file. Close the viewer.
-53. Pick `markdown-sample.md`: a side viewer opens right of the terminal, the document
-    rendered, the picture under `본문 이미지` drawn, the folder
-    `/tmp/side-viewer-remote/docs/samples`. The header has `렌더링 | 원문` and
-    `새 탭으로 열기`, and no `기본 앱으로 열기` or `Finder에서 보기`. `원문` shows the source.
+52. Cmd-click in that terminal, one at a time, with no side viewer in the tab, pressing Esc
+    after each popup; the pane count stays. The absolute path of `markdown-sample.md` from
+    the `find` list: a viewer popup with the document, the folder
+    `/tmp/side-viewer-remote/docs/samples` in its header.
+    `docs/samples/code-sample.md:12` (relative, with a line number): `code-sample.md` in a
+    popup, from the top. `~/side-viewer-remote.md`: that machine's file, its heading `home`.
+    `$PWD/missing.md`: nothing happens, and no popup shows.
+53. Pick `markdown-sample.md`: a viewer popup with the document rendered, the picture under
+    `본문 이미지` drawn, the folder `/tmp/side-viewer-remote/docs/samples`. Its header has
+    `렌더링 | 원문`, `옆에 두기`, `새 탭으로 열기` and `×`, and no `기본 앱으로 열기` or
+    `Finder에서 보기`. Click `옆에 두기`: a side viewer opens right of the terminal with the
+    document; its header has `렌더링 | 원문` and `새 탭으로 열기`, and no
+    `기본 앱으로 열기` or `Finder에서 보기`. `원문` shows the source.
 54. Pick in turn `main.js` (code view, colors, line numbers), `box.svg` (a blue box,
     `렌더링 | 원문`, the source in xml colors) and `preview.png` (the picture). In the terminal
     run `: > empty.md; echo "$PWD/empty.md"` and pick it: folder and name,
@@ -1376,7 +1497,8 @@ B in the repository, and have each print the absolute path of the repository's
 any side viewer and shell pane in that tab first.
 
 65. A side viewer follows the conversation that last sent it a file.
-    - In B, cmd-click the code sample: a side viewer opens right of B. Click `>_` on a
+    - In B, cmd-click the code sample: a viewer popup shows it; click `옆에 두기`: a side
+      viewer opens right of B. Click `>_` on a
       `Shell` card, clear the line (ctrl+C) and run `pwd`: B's folder. Click the side viewer
       and press `cmd-o`: the rows hold B's own path, not A's. Esc.
     - Close the shell pane. In A, cmd-click the code sample: the side viewer takes it (the
@@ -1385,5 +1507,78 @@ any side viewer and shell pane in that tab first.
     - Close the shell pane, then close A's pane. Click the viewer, `>_`, ctrl+C, `pwd`: B's
       folder (the tab's agent). Click the viewer, `cmd-o`: B's own path is listed.
     - Close the shell pane and the tab. `herdr-app status` reports no mod error.
+
+### The viewer popup
+
+Steps 66–75 are in a space on this Mac, with the mod installed from this checkout
+(`node install.mjs`) and the copies in `~/side-viewer-check` from "Editing, cards, tabs and
+language". Step 76 is in a space on another machine, with the setup of "The path picker and
+remote spaces". Each step starts in a tab with an agent's conversation and no side viewer;
+close any first. Have the conversation print the absolute paths of the repository's
+`docs/samples/markdown-sample.md` and `docs/samples/code-sample.md`, of
+`~/side-viewer-check/markdown-sample.md` and `~/side-viewer-check/main.js`, of a `.txt`
+file, and `/tmp/side-viewer-nope.md`, each followed by a space or the end of the line. The
+popup's own handling of a side viewer that takes no request within 0.4 s, of a popup or
+tab move Herdr refuses, and of a tab the user picks after a popup went while its new tab was
+being placed, is checked by open-file.test.mjs, viewer-popup.test.mjs and viewer-tab.test.mjs,
+not here.
+
+66. Opening and closing. Cmd-click the repository's `markdown-sample.md`: the pane count
+    stays, and a dialog shows in the middle of the window, about 0.8 of its width and height,
+    over the dimmed window, with the document rendered and its name and folder in the
+    header. Its buttons, left to right: `옆에 두기`, `새 탭으로 열기`, `기본 앱으로 열기`,
+    `Finder에서 보기`, `×`; no `편집됨` or `저장`. Esc closes it. Open it again and click
+    outside it: it closes. Again, and `×`: it closes. `herdr-app status` reports no mod
+    error and `"overlays": []`.
+67. Clicks that pass. The `.txt` path opens in its default app and no popup shows.
+    `/tmp/side-viewer-nope.md`: nothing happens, no popup.
+68. Read only. Cmd-click `~/side-viewer-check/markdown-sample.md` and note
+    `stat -f %m ~/side-viewer-check/markdown-sample.md` first. Click `원문`, click into the
+    source and type: nothing changes and no `편집됨` shows. cmd+S: nothing happens. Press
+    Esc with the source still holding the cursor: the popup closes. Open it again, and in the
+    rendering click `남은 할 일`: the box stays empty. `stat -f %m` prints the same time as
+    before. Cmd-click `~/side-viewer-check/main.js`: typing in the code view changes nothing.
+69. Cards and links. Cmd-click the repository's `code-sample.md`: the `Shell` cards have
+    no `>_`; a card's copy button puts its code on the clipboard (`pbpaste` in a terminal
+    after the popup is closed). Cmd-click the repository's `markdown-sample.md` and click
+    `같은 폴더의 문서 링크`: `code-sample.md` shows in the same popup, and `←` returns.
+70. Reload. In a terminal of another tab run
+    `sleep 8; echo '밖에서 더한 줄' >> ~/side-viewer-check/markdown-sample.md`, go back and
+    cmd-click `~/side-viewer-check/markdown-sample.md`: once the 8 seconds are up, the line
+    shows at the end of the popup's document without a click.
+71. One popup, and `cmd-o` over it. With a popup open, press `cmd-o`: the path picker
+    shows over the popup, listing the conversation's paths. Pick `main.js`: one popup is
+    left, showing `main.js`; `herdr-app status` lists one overlay. Esc.
+72. Keep beside. Cmd-click the repository's `markdown-sample.md`, click `원문` and scroll
+    down, then `옆에 두기`: the popup closes and a side viewer opens right of the clicked
+    conversation with the document rendered from the top. Cmd-click `main.js`: the side
+    viewer takes it, the pane count stays, and no popup shows. Click the side viewer and
+    press `cmd-o`: the rows are that conversation's paths. Esc, then close the side viewer.
+73. Keep beside fails. Open a second terminal pane in the tab and run in it
+    `echo ~/side-viewer-check/markdown-sample.md; sleep 10; exit`. Cmd-click the printed
+    path in that pane: a popup. Once that pane has closed, click `옆에 두기`: a
+    notification `옆에 둘 수 없어요`, `대화 pane이 닫혀서 그 옆에 열 수 없어요. 팝업은 그대로
+    둘게요.`, and the popup stays. Esc.
+74. New tab. Cmd-click the repository's `markdown-sample.md`, click `원문` and scroll down,
+    then `새 탭으로 열기`: a tab named `markdown-sample.md` opens right after the current
+    one and shows, with the document rendered from the top, and the popup is gone. Again,
+    and click `새 탭으로 열기` twice quickly: one tab opens. Again from a tab that is not the
+    first one, with tabs after it: the new tab lands right after the current one. Close the
+    tabs.
+75. No conversation. In a layout with a terminal block (a terminal drawn without a pane),
+    with no side viewer on screen, cmd-click a markdown path there: a viewer popup with no
+    `옆에 두기`. With a side viewer showing in that space, one the layout placed too, the
+    same click goes to it and no popup shows. Skip this step when the layout in use has no
+    terminal block.
+76. Remote. In a space on the other machine, in its terminal from step 51's setup, cmd-click
+    the absolute path of `markdown-sample.md`: a viewer popup with that machine's file, the
+    folder `/tmp/side-viewer-remote/docs/samples`, and the buttons `옆에 두기`,
+    `새 탭으로 열기` and `×` only. `새 탭으로 열기`: a tab in the same remote space with the
+    document, and the popup is gone. Close that tab. In that terminal run
+    `sleep 8; echo '밖에서 더한 줄' >> /tmp/side-viewer-remote/docs/samples/markdown-sample.md`
+    and cmd-click the path at once: once the 8 seconds are up, the line shows at the end of
+    the popup's document within a few seconds, without a click. Then
+    `옆에 두기`: a side viewer opens right of that terminal. Close it.
+    `herdr-app status` reports no mod error.
 
 Clean up: `rm -rf ~/side-viewer-check ~/side-viewer-conflict.md`.

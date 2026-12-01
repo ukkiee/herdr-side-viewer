@@ -11,12 +11,16 @@
 //   status,       what the shown file's edits read, or null without edits (edit-state.js statusOf):
 //                 { kind: "edited" | "failed" | "conflict", message, tip, buttons }
 //   remote,       whether the file is on another machine: no default app and no Finder then
+//   features,     what the viewer's kind can do (viewer-popup.js featuresOf): its beside and
+//                 close draw keep beside and ×
+//   conversation, a viewer popup's conversation, or null: keep beside splits it
 //   tr,           the viewer's translator for the buttons' words (i18n.js)
-//   onBack, onToggleRaw, onSave, onDiscard, onOverwrite, onNewTab, onDefaultApp, onFinder: (cx) => void
+//   onBack, onToggleRaw, onSave, onDiscard, onOverwrite, onBeside, onNewTab, onDefaultApp, onFinder,
+//   onClose: (cx) => void
 // }
 //
 // Left to right: back, file name, folder, the status and its buttons, the "rendering | source"
-// switch, then the actions (new tab, default app, Finder). Each part is one line of renderHeader.
+// switch, then the actions (keep beside, new tab, default app, Finder, ×). Each part is one line of renderHeader.
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { labelOf } from "../../../core/domain/document.js";
@@ -35,7 +39,7 @@ export function renderHeader(t, header) {
     .when(Boolean(file && status), (el) => el.child(renderStatus(t, header)))
     // The switch belongs to a drawn markdown document or svg, not to a notice about one.
     .when(switchable(state), (el) => el.child(renderSwitch(t, header)))
-    .when(Boolean(file), (el) => el.child(renderActions(t, header, headerActions({ remote: header.remote === true, newTab: opensInTab(state) }))));
+    .when(Boolean(file), (el) => el.child(renderActions(t, header, headerActions({ remote: header.remote === true, newTab: opensInTab(state), beside: header.features?.beside === true, close: header.features?.close === true, conversation: header.conversation ?? null }))));
 }
 
 // Back, drawn only while there is a file to go back to.
@@ -89,18 +93,30 @@ function renderCell(t, id, label, selected, onToggleRaw) {
     .child(label);
 }
 
-// "Open in a new tab", "Open in the default app" and "Show in Finder", those of `actions`
-// (machine.js headerActions) that apply.
-function renderActions(t, { tr, onNewTab, onDefaultApp, onFinder }, actions) {
+// A popup's "Keep beside", "Open in a new tab", "Open in the default app", "Show in Finder" and a
+// popup's ×, those of `actions` (machine.js headerActions) that apply.
+function renderActions(t, { tr, onBeside, onNewTab, onDefaultApp, onFinder, onClose }, actions) {
   return h_flex().flex_none().gap(2)
-    .children(actions.map((action) => ACTIONS[action](t, { tr, onNewTab, onDefaultApp, onFinder })));
+    .children(actions.map((action) => ACTIONS[action](t, { tr, onBeside, onNewTab, onDefaultApp, onFinder, onClose })));
 }
 
 const ACTIONS = {
+  beside: (t, { tr, onBeside }) => renderButton(t, "side-viewer-beside", "beside", tr("header.beside"), (_event, cx) => onBeside(cx)),
   newTab: (t, { tr, onNewTab }) => renderButton(t, "side-viewer-new-tab", "new-tab", tr("header.newTab"), (_event, cx) => onNewTab(cx)),
   defaultApp: (t, { tr, onDefaultApp }) => renderButton(t, "side-viewer-default-app", "default-app", tr("header.defaultApp"), (_event, cx) => onDefaultApp(cx)),
   finder: (t, { tr, onFinder }) => renderButton(t, "side-viewer-finder", "finder", tr("header.finder"), (_event, cx) => onFinder(cx)),
+  // Its parameters name no tr: i18n.test.mjs would take every other `close()` call in the mod
+  // for this entry. renderClose takes tr instead.
+  close: (t, header) => renderClose(t, header),
 };
+
+// ×, drawn as a letter like back's arrow, in a button the size of the others.
+function renderClose(t, { tr, onClose }) {
+  return div().id("side-viewer-close").flex_none().size(24).rounded(4)
+    .flex().items_center().justify_center().text_size(16).text_color(t.muted).cursor_pointer()
+    .hover((s) => s.bg(t.hover)).tooltip(tr("header.close")).on_click((_event, cx) => onClose(cx))
+    .child("×");
+}
 
 function renderButton(t, id, icon, label, onClick) {
   return h_flex().id(id).flex_none().size(24).items_center().justify_center().rounded(4)

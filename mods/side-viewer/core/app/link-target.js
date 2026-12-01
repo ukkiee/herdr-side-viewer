@@ -4,7 +4,7 @@
 // link.js uses them in this order:
 //   linkOpening(source, panes) -> { conversation, space } | null
 //     the clicked conversation's pane address (null for a layout's terminal block, which has
-//     no pane to split) and its space value (machine.js); null: no space, so it passes on
+//     no pane) and its space value (machine.js); null: no space, so it passes on
 //   wantsHome(link) -> boolean
 //     whether resolving the link needs the machine's home: a ~ path Herdr left unresolved
 //   uriHost(link) -> string | null
@@ -19,8 +19,8 @@ import { viewOf } from "../domain/views.js";
 import { spaceValue } from "./machine.js";
 
 // The clicked conversation as { conversation, space }. `source` is the click's source
-// ({ pane, machine, space, ... }); `panes` is Herdr's panes(). The split and the "viewer in
-// this tab" check start from a listed pane: the source's id as it is, else, for a remote
+// ({ pane, machine, space, ... }); `panes` is Herdr's panes(). The "viewer in this tab"
+// check and a popup's keep beside start from a listed pane: the source's id as it is, else, for a remote
 // terminal, under its machine's prefix. A click from no listed pane keeps the space only.
 export function linkOpening(source, panes) {
   const space = spaceValue(source?.space);

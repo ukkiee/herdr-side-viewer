@@ -6,6 +6,7 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spaceValue, machineOf, headerActions, EXISTS, existingOf, homeOf, NOT_WRITABLE } from "./machine.js";
+import { featuresOf, popupProps } from "./viewer-popup.js";
 
 // Space ids as `herdr-app status` and spaces() give them: this Mac's
 // bare, another machine's with its `<machine>/` prefix.
@@ -121,3 +122,25 @@ test("a file on this Mac keeps every header action", () => {
   assert.deepEqual(headerActions({ remote: false, newTab: true }), ["newTab", "defaultApp", "finder"]);
   assert.deepEqual(headerActions({ remote: false, newTab: false }), ["defaultApp", "finder"]);
 });
+
+test("the header ends with × when the viewer's features have close (viewer-popup.js featuresOf)", () => {
+  const popup = featuresOf(popupProps({ file: "/a.md", space: "s1", conversation: null }));
+  assert.deepEqual(headerActions({ remote: false, newTab: true, ...popup }), ["newTab", "defaultApp", "finder", "close"]);
+  assert.deepEqual(headerActions({ remote: true, newTab: true, ...popup }), ["newTab", "close"]);
+  assert.deepEqual(headerActions({ remote: true, newTab: false, close: true }), ["close"]);
+});
+
+test("the header starts with keep beside when the viewer's features have beside and there is a conversation", () => {
+  const popup = featuresOf(popupProps({ file: "/a.md", space: "s1", conversation: "studio/p7" }));
+  assert.deepEqual(headerActions({ remote: false, newTab: true, ...popup, conversation: "studio/p7" }), ["beside", "newTab", "defaultApp", "finder", "close"]);
+  assert.deepEqual(headerActions({ remote: true, newTab: true, ...popup, conversation: "studio/p7" }), ["beside", "newTab", "close"]);
+});
+
+test("keep beside needs both the beside feature and a conversation to put the viewer beside", () => {
+  assert.deepEqual(headerActions({ remote: false, newTab: true, beside: true, close: true, conversation: null }), ["newTab", "defaultApp", "finder", "close"]);
+  // A viewer beside a conversation or a viewer tab is already where keep beside would put it.
+  for (const props of [{}, { viewerTab: true, file: "/a.md" }]) {
+    assert.deepEqual(headerActions({ remote: false, newTab: true, ...featuresOf(props), conversation: "studio/p7" }), ["newTab", "defaultApp", "finder"]);
+  }
+});
+

@@ -34,7 +34,8 @@ export const OPENINGS_KEPT = 50;
 const OPENING_ID = /^[A-Za-z0-9_-]+$/;
 
 // What a viewer starting with `props` does to the shared state: { conversations, openings },
-// the values given when nothing changes. open-beside.js splits it off with `id`,
+// the values given when nothing changes. A popup's keep beside (viewer-popup.js besideSplit)
+// splits it off with `id`,
 // the opening's id, and the conversation's pane id without its machine prefix (machine.js
 // addressOf). An id not taken yet is added to the openings; its conversation is remembered
 // for its tab (nothing when the space or the pane is not listed), and an opening without one

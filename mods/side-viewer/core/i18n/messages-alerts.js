@@ -1,6 +1,8 @@
 // The words of the viewer's notifications (herdr notify): a code block the `>_` button could
 // not put into the terminal (terminal-insert.js), a new viewer tab that could not be shown
-// (viewer-tab.js) and a link to another machine's file the viewer cannot show (links.js).
+// (viewer-tab.js), a link to another machine's file the viewer cannot show (links.js), and a
+// viewer popup that could not be kept beside its conversation or that Herdr did not open
+// (viewer-popup.js).
 // Keys start with "alerts.".
 
 export const en = {
@@ -13,8 +15,11 @@ export const en = {
   "alerts.unreachable": "Can't reach the machine {machine}",
   "alerts.failed": "Couldn't open or find the shell pane.",
   "alerts.unplacedTitle": "Couldn't switch to the new tab",
-  "alerts.unplacedBody": "The '{name}' tab was opened but couldn't be found to move or show. Pick it from the tab bar.",
+  "alerts.unplacedBody": "The '{name}' tab was opened but couldn't be moved right after this tab or shown. Pick it from the tab bar.",
   "alerts.unshown": "Can't show this file",
+  "alerts.besideFailedTitle": "Couldn't keep it beside",
+  "alerts.besideFailedBody": "The conversation pane has closed, so there's nothing to open beside. The popup stays open.",
+  "alerts.popupFailedTitle": "Couldn't open the file in a popup",
 };
 
 export const ko = {
@@ -27,6 +32,9 @@ export const ko = {
   "alerts.unreachable": "{machine} 기계에 연결할 수 없어요.",
   "alerts.failed": "셸 pane을 열거나 찾지 못했어요.",
   "alerts.unplacedTitle": "새 탭으로 넘어가지 못했어요",
-  "alerts.unplacedBody": "'{name}' 탭은 열었지만 찾지 못해서 자리를 옮기거나 보여 주지 못했어요. 탭 막대에서 고르세요.",
+  "alerts.unplacedBody": "'{name}' 탭은 열었지만 지금 탭 바로 뒤로 옮기거나 보여 주지 못했어요. 탭 막대에서 고르세요.",
   "alerts.unshown": "이 파일은 보여 줄 수 없어요",
+  "alerts.besideFailedTitle": "옆에 둘 수 없어요",
+  "alerts.besideFailedBody": "대화 pane이 닫혀서 그 옆에 열 수 없어요. 팝업은 그대로 둘게요.",
+  "alerts.popupFailedTitle": "파일을 팝업으로 열지 못했어요",
 };
