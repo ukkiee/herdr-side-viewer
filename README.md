@@ -461,7 +461,7 @@ the link rule in `mod.json` is made from it, and the viewer reads it.
 |---|---|
 | Markdown | `md` `markdown` `mdx` |
 | Image | `png` `jpg` `jpeg` `jpe` `gif` `webp` `svg` `svgz` |
-| Code | `log` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
+| Code | `log` `txt` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
 
 ## Limits
 
@@ -471,7 +471,7 @@ the link rule in `mod.json` is made from it, and the viewer reads it.
   never reaches the viewer (see [Turn on cmd-click](#turn-on-cmd-click)).
 - **Line numbers are ignored.** Clicking or picking `app.ts:12` shows the file from the top.
 - **Everything not in the list opens in its default app**: files without an extension and
-  extensions outside the list, `txt`, `diff` and `patch` among them. In a remote space a
+  extensions outside the list, `diff` and `patch` among them. In a remote space a
   cmd-click on them does nothing.
 - **Every `.ts` file opens as code**, a `.ts` video (MPEG-2) too. The header's
   `Open in Default App` hands it to the app macOS would use.

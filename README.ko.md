@@ -419,7 +419,7 @@ Herdr는 **개인 레이아웃**에서만 cmd-클릭을 mod의 링크 핸들러�
 |---|---|
 | 마크다운 | `md` `markdown` `mdx` |
 | 이미지 | `png` `jpg` `jpeg` `jpe` `gif` `webp` `svg` `svgz` |
-| 코드 | `log` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
+| 코드 | `log` `txt` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
 
 ## 한계
 
@@ -429,7 +429,7 @@ Herdr는 **개인 레이아웃**에서만 cmd-클릭을 mod의 링크 핸들러�
   cmd-클릭이 뷰어에 닿지 않습니다([cmd-클릭 켜기](#cmd-클릭-켜기) 참고).
 - **줄 번호는 무시합니다.** `app.ts:12`를 누르거나 골라도 파일을 맨 위부터 보여 줍니다.
 - **목록에 없는 것은 모두 기본 앱에서 열립니다.** 확장자 없는 파일과 목록 밖 확장자이고,
-  `txt`, `diff`, `patch`도 여기 듭니다. 원격 공간에서는 이것들을 cmd-클릭해도 아무 일이
+  `diff`, `patch`도 여기 듭니다. 원격 공간에서는 이것들을 cmd-클릭해도 아무 일이
   없습니다.
 - **`.ts` 파일은 모두 코드로 열립니다.** `.ts` 비디오(MPEG-2)도 그렇습니다. 머리줄의
   `기본 앱으로 열기`가 macOS가 쓰는 앱에 넘깁니다.

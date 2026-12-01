@@ -61,7 +61,7 @@ test("a markdown link and bold text give the path inside", () => {
 });
 
 test("only extensions the side viewer knows are offered, in any case", () => {
-  assert.deepEqual(candidates("report.pdf notes.txt a.md.bak SHOT.PNG Makefile docs/plan"), [`${CWD}/SHOT.PNG`]);
+  assert.deepEqual(candidates("report.pdf notes.diff a.md.bak SHOT.PNG Makefile docs/plan"), [`${CWD}/SHOT.PNG`]);
 });
 
 test("web addresses are not files", () => {

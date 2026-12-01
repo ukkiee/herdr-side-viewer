@@ -72,6 +72,7 @@ test("TypeScript and JSX use JavaScript colors", () => {
 });
 
 test("extensions without a known language are drawn without colors", () => {
+  assert.deepEqual(viewOf("/work/notes.txt", groups), { view: "code", language: null });
   assert.equal(viewOf("/work/server.log", groups).language, null);
   assert.equal(viewOf("/work/table.csv", groups).language, null);
 });

@@ -177,7 +177,7 @@ The mod shows files, not agents, so it has no agent statuses.
   A click that passes (`"pass"`) goes to the next mod in the layout's `link_handlers`; when
   all pass, Herdr opens a path of this Mac with its usual opener (the file's default app)
   and does nothing for a path in a remote space. A path whose extension is not in the rule
-  (`txt`, say) never reaches the mod. The handler has 30 seconds to answer (Herdr's limit);
+  (`diff`, say) never reaches the mod. The handler has 30 seconds to answer (Herdr's limit);
   a load or handler error stops the click, shows a toast and appears in `herdr-app status`.
 - **Reuse** (open-beside.js `openBeside`, which gives core/app/open-file.js `openFile` Herdr,
   shared by a cmd-click and a pick). A side viewer showing in the conversation's tab
@@ -1016,7 +1016,7 @@ Limits and assumptions:
 - Line numbers in a path (`app.ts:12`) are ignored; the file shows from the top.
 - No web addresses, no binary files (`pdf`, `zip`), no keyboard navigation between blocks,
   no cmd+E, no `{{placeholders}}`. A cmd-click on a path with an extension outside
-  `extensions.json` (`txt`, say) opens it in its default app on this Mac, and does nothing
+  `extensions.json` (`diff`, say) opens it in its default app on this Mac, and does nothing
   in a remote space.
 - Herdr 0.1.17 or newer (`install.mjs` refuses an older one), and a personal layout whose
   `link_handlers` names `side-viewer`. In a layout without it a cmd-click goes to Herdr's
@@ -1055,7 +1055,7 @@ Set up: Herdr 0.1.17 or newer, a personal layout in use (clone a shipped one wit
 in Herdr print the paths of a markdown file, a code file and an image, as an absolute
 path, a relative path, a path with a line number (`app.ts:12`), a `~/` path and a path in
 code formatting. Have it also print, each followed by a space or the end of the line, the
-absolute path of a `.txt` file, `/tmp/side-viewer-nope.md` (no such file), the markdown
+absolute path of a `.diff` file, `/tmp/side-viewer-nope.md` (no such file), the markdown
 file's absolute path with `를` stuck to its end, the same path with ` 를` after a space,
 its relative path with ` 파일.` after a space, and a bare file name, `RECIPE.md`.
 
@@ -1078,11 +1078,11 @@ its relative path with ` 파일.` after a space, and a bare file name, `RECIPE.m
    becomes the code with line numbers and syntax colors, in an editor you can type in (step
    18). `←` appears; clicking it shows the markdown again, and `←` is gone.
 5. Cmd-click the image path: the picture shows in the same viewer, no wider than the pane,
-   and shrinks as the pane is narrowed. A `.log` or `.csv` file shows as code without
-   colors.
+   and shrinks as the pane is narrowed. A `.txt`, `.log` or `.csv` file shows as code
+   without colors.
 6. In another tab without a viewer, cmd-click a path: a viewer popup shows it, and that
    tab's pane count stays. Esc.
-7. Clicks that pass, with the viewer showing. The `.txt` path opens in its default app, and
+7. Clicks that pass, with the viewer showing. The `.diff` path opens in its default app, and
    the viewer does not change. `/tmp/side-viewer-nope.md`: no side viewer opens or changes.
    The path with `를` stuck to it: no side viewer opens or changes; the same path with ` 를`
    after a space opens in the viewer, and so does the relative path with ` 파일.`.
@@ -1518,7 +1518,7 @@ language". Step 76 is in a space on another machine, with the setup of "The path
 remote spaces". Each step starts in a tab with an agent's conversation and no side viewer;
 close any first. Have the conversation print the absolute paths of the repository's
 `docs/samples/markdown-sample.md` and `docs/samples/code-sample.md`, of
-`~/side-viewer-check/markdown-sample.md` and `~/side-viewer-check/main.js`, of a `.txt`
+`~/side-viewer-check/markdown-sample.md` and `~/side-viewer-check/main.js`, of a `.diff`
 file, and `/tmp/side-viewer-nope.md`, each followed by a space or the end of the line. The
 popup's own handling of a side viewer that takes no request within 0.4 s, of a popup or
 tab move Herdr refuses, and of a tab the user picks after a popup went while its new tab was
@@ -1532,7 +1532,7 @@ not here.
     `Finder에서 보기`, `×`; no `편집됨` or `저장`. Esc closes it. Open it again and click
     outside it: it closes. Again, and `×`: it closes. `herdr-app status` reports no mod
     error and `"overlays": []`.
-67. Clicks that pass. The `.txt` path opens in its default app and no popup shows.
+67. Clicks that pass. The `.diff` path opens in its default app and no popup shows.
     `/tmp/side-viewer-nope.md`: nothing happens, no popup.
 68. Read only. Cmd-click `~/side-viewer-check/markdown-sample.md` and note
     `stat -f %m ~/side-viewer-check/markdown-sample.md` first. Click `원문`, click into the
