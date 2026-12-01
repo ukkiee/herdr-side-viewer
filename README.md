@@ -88,7 +88,9 @@ alone.
   (`a.md:12`, `a.md:12:3`, `a.md:12-20`; the number is dropped) and paths in backticks. Only
   files with an extension in the [list](#extensions) that exist on that terminal's machine,
   newest (lowest on screen) first, each once, at most 30. Each row shows the file name and
-  its folder.
+  its folder. The screen's paths show at once; older ones from the lines above join below
+  them when Herdr has read those, which can take a few seconds in a terminal left alone a
+  while. Until then a spinner under the list says `Looking further back for paths…`.
 - **Picking.** Type to keep only the paths that contain what you typed (case ignored). ↑↓
   move, Enter or a click opens. Esc, the `Esc` button or a click beside the popup closes it
   and changes nothing.

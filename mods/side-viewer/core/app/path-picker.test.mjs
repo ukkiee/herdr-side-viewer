@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { takeOpening } from "./sent-conversation.js";
-import { pathCandidates, existingPaths, filterPaths, conversationOf, openTargetOf, pickedRequest, pickedSplit, readFailureOf, pickerFailureOf } from "./path-picker.js";
+import { pathCandidates, existingPaths, filterPaths, conversationOf, openTargetOf, pickedRequest, pickedSplit, readFailureOf, pickerFailureOf, findPaths, HISTORY_LINES } from "./path-picker.js";
 
 const groups = JSON.parse(readFileSync(new URL("../../extensions.json", import.meta.url), "utf8"));
 const HOME = "/Users/me";
@@ -243,4 +243,46 @@ test("a machine out of reach or a Windows machine gets its own state, not a fail
 
 test("a failure's reason is its first line", () => {
   assert.deepEqual(pickerFailureOf(new Error("first\nsecond")), { state: "failed", reason: "first" });
+});
+
+// A terminal read as findPaths gets it: the paths for each line count asked, or an error.
+function lister(answers) {
+  const asked = [];
+  const list = async (lines) => {
+    asked.push(lines);
+    const answer = answers[lines];
+    if (answer instanceof Error) throw answer;
+    return answer;
+  };
+  return { list, asked };
+}
+
+test("the screen's paths show at once, then the full list with history comes", async () => {
+  const { list, asked } = lister({ 0: ["/w/b.md"], [HISTORY_LINES]: ["/w/b.md", "/w/a.md"] });
+  const shown = [];
+  assert.deepEqual(await findPaths(list, (paths) => shown.push(paths)), ["/w/b.md", "/w/a.md"]);
+  assert.deepEqual(shown, [["/w/b.md"]]);
+  assert.deepEqual(asked, [0, HISTORY_LINES]);
+});
+
+test("a screen with no paths shows nothing before the history's list", async () => {
+  const { list } = lister({ 0: [], [HISTORY_LINES]: ["/w/a.md"] });
+  const shown = [];
+  assert.deepEqual(await findPaths(list, (paths) => shown.push(paths)), ["/w/a.md"]);
+  assert.deepEqual(shown, []);
+});
+
+test("a failed history read keeps the screen's paths, or fails with none", async () => {
+  const failed = new Error("history");
+  const kept = lister({ 0: ["/w/b.md"], [HISTORY_LINES]: failed });
+  assert.deepEqual(await findPaths(kept.list, () => {}), ["/w/b.md"]);
+  const none = lister({ 0: [], [HISTORY_LINES]: failed });
+  await assert.rejects(findPaths(none.list, () => {}), failed);
+});
+
+test("a failed screen read fails before any history is read", async () => {
+  const failed = new Error("screen");
+  const { list, asked } = lister({ 0: failed, [HISTORY_LINES]: ["/w/a.md"] });
+  await assert.rejects(findPaths(list, () => assert.fail("nothing to show")), failed);
+  assert.deepEqual(asked, [0]);
 });

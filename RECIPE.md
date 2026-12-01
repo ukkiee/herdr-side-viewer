@@ -129,6 +129,9 @@ parts:
   `이 대화에 열 수 있는 파일 경로가 없어요`, `맞는 경로가 없어요`,
   `대화 터미널을 클릭한 뒤 단축키를 다시 눌러 주세요`, `경로를 찾지 못했어요: <reason>`, or the two
   remote notices above.
+- **Looking-further line** under the list while the screen's paths show and the history is
+  still being read: the same 14px arc, then `이전 기록에서 경로를 더 찾는 중…` at 11.5px in
+  `muted`, 8px apart, 10px in. It goes when the full list comes, or the history read fails.
 
 The **viewer popup** is a Herdr dialog (`openOverlay`, `kind: "dialog"`), in the middle of
 the window, 0.8 of its width and 0.8 of its height, over the dimmed window. It holds the same
@@ -235,12 +238,16 @@ The mod shows files, not agents, so it has no agent statuses.
   says `대화 터미널을 클릭한 뒤 단축키를 다시 눌러 주세요`. The machine is the focused space's
   (machine.js). A machine `machines()` lists as `unavailable` gets the "can't reach" line at
   once. Otherwise, in order: the machine's home (`sh` there; a Windows machine fails here),
-  `hc read <terminal> --lines 1000`, the candidates (`pathCandidates`: absolute, `~`,
+  `hc read <terminal> --lines <n>`, the candidates (`pathCandidates`: absolute, `~`,
   relative to the terminal's `cwd`, with `:12`, `:12:3` or `:12-20` cut off, in backticks;
   URLs out; only extensions in `extensions.json`; latest first; each once; at most 200), one
   existence check on the machine (`sh -c EXISTS`, links followed), and the first 30 that
-  exist. Typing keeps the paths that contain the text, ignoring case; ↑↓ move and wrap;
-  Enter or a click picks; Esc, the `Esc` button or a click beside the card closes it.
+  exist. That runs twice (`findPaths`): with `n` 0, the screen alone, listed as soon as it
+  has paths, then with `n` 1000, whose list replaces it. The screen's paths stay on top, older
+  ones join below, and the highlight stays on its path; the looking-further line shows in
+  between. A failed second read keeps the screen's list; with none it shows the failure.
+  Typing keeps the paths that contain the text, ignoring case; ↑↓ move and wrap; Enter or a
+  click picks; Esc, the `Esc` button or a click beside the card closes it.
   A failed `hc read` shows its JSON error's `message` in `경로를 찾지 못했어요: <reason>`;
   `failureOf` sorts out "unreachable" and "windows" first.
 - **Opening a pick** (main.js `openPicked`). The pick opens for the picker's conversation
@@ -970,6 +977,9 @@ Remote machines and the path picker:
   come from its documentation and mods, not from a cut connection or a Windows machine here.
   A command that runs past its time gives hc's `[hc] timed out after <n> ms: ended` (exit
   124), counted as out of reach; the words of Herdr's own `exec` timeout are not known.
+- `hc read` gives the screen at once, but with `--lines` above 0 it can take 1 to 5 s for a
+  terminal left alone a while: herdr-core fetches the history from the terminal's holder. So
+  the picker lists the screen's paths first and the history's after.
 - The picker reads the terminal with `hc read --lines 1000`, which gives a line the screen
   wrapped back whole, so a path longer than the terminal is wide is found. Outside backticks a path ends at a space or one of `'"()[]{}<>|,;*=`.
 - The picker closes only after the pick is settled (up to about 0.4 s while it waits for a
@@ -1316,7 +1326,10 @@ covered by the tests only.
     row per file, name and dimmed folder: the files the conversation printed, the one
     printed last on top, each once, the line-number path without its number, the relative,
     `~/` and code-formatted ones too, and `RECIPE.md`, the bare name, when that file is in
-    the conversation terminal's folder. Neither `echo`ed path is there.
+    the conversation terminal's folder. Neither `echo`ed path is there. In a conversation
+    left alone a few minutes, the rows on its screen come first with a turning arc and
+    `이전 기록에서 경로를 더 찾는 중…` under them; within about 5 seconds older rows join below
+    and that line goes.
 47. Type a few letters of one name, in capitals: only paths holding them stay. Type `zzzz`:
     `맞는 경로가 없어요`. Clear it. ↓ and ↑ move the highlight, and ↓ on the last row goes to
     the first. Enter: the popup closes and the file shows in the side viewer beside the

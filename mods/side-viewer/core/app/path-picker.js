@@ -3,8 +3,11 @@
 // The picker uses them in this order:
 //   conversationOf({ focused, panes, conversations }) -> { pane, terminal, cwd } | null
 //     the conversation to read; null: ask for a click on a conversation terminal
+//   findPaths(list, show) -> Promise<string[]>
+//     the paths in two reads of that terminal: the screen's first, shown at once, then the
+//     screen's with HISTORY_LINES of history above it
 //   pathCandidates({ text, cwd, home, groups }) -> string[]
-//     absolute paths from that terminal's text (`hc read <terminal> --lines 1000`), latest first,
+//     absolute paths from that terminal's text (`hc read <terminal> --lines <n>`), latest first,
 //     at most CHECK_LIMIT; cwd null leaves relative paths out; groups: extensions.json
 //   existingPaths(candidates, output) -> string[]
 //     the candidates the machine has, at most PICK_LIMIT; output: the paths among them that are
@@ -20,6 +23,28 @@ import { viewOf } from "../domain/views.js";
 import { failureOf } from "../ports/remote-results.js";
 import { sentConversation } from "./sent-conversation.js";
 import { spaceValue } from "./machine.js";
+
+// How many lines of history above the screen the picker reads for older paths.
+export const HISTORY_LINES = 1000;
+
+// The picker's paths from two reads of the conversation's terminal. hc gives the screen alone
+// at once, but the history above it can take seconds: herdr-core fetches it from the terminal's
+// holder, slowly for a terminal left alone a while. Paths on the screen were printed last, so
+// they top the full list too. show(paths) gets the screen's paths as soon as there are any;
+// the promise resolves the full list. A failed history read leaves the screen's paths when
+// there were some, and rejects otherwise; a failed screen read rejects before any history is
+// read.
+//   list(lines) -> Promise<string[]>: the existing paths in the screen and `lines` of history
+export async function findPaths(list, show) {
+  const onScreen = await list(0);
+  if (onScreen.length) show(onScreen);
+  try {
+    return await list(HISTORY_LINES);
+  } catch (error) {
+    if (onScreen.length) return onScreen;
+    throw error;
+  }
+}
 
 // How many candidates go to the existence check at most. False ones ("Next.js", a path that
 // was only mentioned) drop out there, so this is larger than what the picker shows.
