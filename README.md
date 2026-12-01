@@ -128,8 +128,8 @@ are. Herdr does not keep it: after a restart it is gone.
   conversation and closes the popup. That conversation becomes the one that last sent a file
   to the tab, so the tab's next cmd-clicks go to this viewer, with no popup. A popup from a
   terminal without a conversation (a layout's terminal block) has no `Keep Beside`. When the
-  conversation pane has closed meanwhile, a notification says `Couldn't keep it beside` and
-  the popup stays.
+  conversation pane has closed meanwhile, a notification says `Couldn't keep it beside`, the
+  popup stays, and `Keep Beside` leaves its header.
 - **`Open in New Tab`** opens the same viewer tab as a side viewer's button (see
   [Open in a new tab](#open-in-a-new-tab)), and the popup closes once the tab is right after
   the current one and shown. Until then `Open in New Tab`, `Keep Beside`, `×` and Esc do

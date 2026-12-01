@@ -114,19 +114,26 @@ export function popupExits(host) {
     close() {
       if (!placing) host.close();
     },
-    // Keep beside `file`, shown in the popup whose props say `popup` (popupOf). When the
-    // conversation pane is gone or Herdr refuses the split, the popup stays and says so.
+    // Keep beside `file`, shown in the popup whose props say `popup` (popupOf): "kept" once
+    // the split ran and the popup closed. When the conversation pane is gone the popup stays,
+    // says so and gets "gone": that pane does not come back, so main.js drops keep beside. When
+    // Herdr refuses the split it stays and says so too, but gets "refused", keeping the button
+    // for another try. Null while a new tab is being placed, or with no file.
     keepBeside(popup, file) {
-      if (placing || !file) return;
+      if (placing || !file) return null;
       const split = besideSplit({ ...popup, file }, { panes: host.panes(), now: Date.now(), random: Math.random() });
+      if (!split) {
+        host.notify(besideFailedNotice(host.words()));
+        return "gone";
+      }
       try {
-        if (!split) throw new Error("no conversation pane");
         host.run("pane.split", split);
       } catch {
         host.notify(besideFailedNotice(host.words()));
-        return;
+        return "refused";
       }
       host.close();
+      return "kept";
     },
     // Open in a new tab: the viewer tab of `file` with no edits to hand over, on the space
     // value `space`. tab.new runs here, in the click, not in a task an outside click could

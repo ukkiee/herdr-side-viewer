@@ -269,7 +269,9 @@ The mod shows files, not agents, so it has no agent statuses.
     as any split viewer does, so the conversation becomes the tab's sent conversation. A
     conversation pane `panes()` no longer lists, or a split Herdr refuses, leaves the popup
     open with the notification `옆에 둘 수 없어요` / `대화 pane이 닫혀서 그 옆에 열 수 없어요.
-    팝업은 그대로 둘게요.` (warning). Without a conversation the header has no `옆에 두기`.
+    팝업은 그대로 둘게요.` (warning). A closed pane does not come back, so after it the popup
+    forgets its conversation and the header drops `옆에 두기`; after a refused split the button
+    stays for another try. Without a conversation the header has no `옆에 두기`.
   - `새 탭으로 열기` (`toTab`): `tab.new` runs in the click itself, with the viewer
     tab's props and no handoff; with a place found (the current tab's id, viewer-tab.js
     `placeAfter`), the tab is made with `focus: false`, then moved right after the current
@@ -1554,11 +1556,11 @@ not here.
     conversation with the document rendered from the top. Cmd-click `main.js`: the side
     viewer takes it, the pane count stays, and no popup shows. Click the side viewer and
     press `cmd-o`: the rows are that conversation's paths. Esc, then close the side viewer.
-73. Keep beside fails. Open a second terminal pane in the tab and run in it
-    `echo ~/side-viewer-check/markdown-sample.md; sleep 10; exit`. Cmd-click the printed
-    path in that pane: a popup. Once that pane has closed, click `옆에 두기`: a
+73. Keep beside fails. With no side viewer in the tab, open a second terminal pane in it
+    and run `echo ~/side-viewer-check/markdown-sample.md; sleep 10; exit` there. Cmd-click
+    the printed path in that pane: a popup. Once that pane has closed, click `옆에 두기`: a
     notification `옆에 둘 수 없어요`, `대화 pane이 닫혀서 그 옆에 열 수 없어요. 팝업은 그대로
-    둘게요.`, and the popup stays. Esc.
+    둘게요.`, and the popup stays with no `옆에 두기` in its header. Esc.
 74. New tab. Cmd-click the repository's `markdown-sample.md`, click `원문` and scroll down,
     then `새 탭으로 열기`: a tab named `markdown-sample.md` opens right after the current
     one and shows, with the document rendered from the top, and the popup is gone. Again,

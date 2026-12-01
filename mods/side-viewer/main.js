@@ -878,6 +878,12 @@ export default class SideViewer extends View {
     if (this.features.edit && event.keystroke === "cmd-s" && this.save(cx)) cx.stop_propagation();
   }
 
+  // A viewer popup's keep beside. A conversation pane found gone stays gone, so the popup
+  // forgets it and the header drops keep beside (viewer-popup.js popupExits keepBeside).
+  keepBeside() {
+    if (this.exits?.keepBeside(this.popup, this.file) === "gone") this.popup = { ...this.popup, conversation: null };
+  }
+
   // The header's ×, and Esc, on a viewer popup.
   closePopup() {
     this.exits?.close();
@@ -1106,7 +1112,7 @@ export default class SideViewer extends View {
       onSave: (cx) => this.save(cx),
       onDiscard: (cx) => this.discard(cx),
       onOverwrite: (cx) => this.overwrite(cx),
-      onBeside: () => this.exits?.keepBeside(this.popup, this.file),
+      onBeside: () => this.keepBeside(),
       onNewTab: (cx) => this.openTab(cx),
       onDefaultApp: (cx) => this.openDefaultApp(cx),
       onFinder: (cx) => this.revealInFinder(cx),
