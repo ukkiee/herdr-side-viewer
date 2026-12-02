@@ -52,13 +52,13 @@ body:
     id: space
     attributes:
       label: Space
-      description: The space the file is in.
+      description: The space the file is in. Leave it empty for a problem in `node install.mjs`.
       options:
         - A space on this Mac
         - A remote space on a Linux machine
         - A remote space on another Mac
     validations:
-      required: true
+      required: false
   - type: dropdown
     id: where
     attributes:

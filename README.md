@@ -465,13 +465,16 @@ cd herdr-side-viewer && node install.mjs
   writes only the files that changed, leaves out the tests, and takes out files an older
   version left there.
 
-It stops in two cases:
+It stops in these cases:
 
 - **An older Herdr or a failed check** stops it before anything is copied, and the mod that
   was installed stays as it was; for an older Herdr it says
   `Side Viewer needs Herdr 0.1.17 or newer`.
 - **A symlink at `mods/side-viewer`** in the app home (for example to this checkout, for
   live development) stops it too, changing nothing; remove the link to install a copy.
+- **An app home whose `mods/side-viewer` overlaps this checkout's mod** (the same folder or
+  one inside the other, as with `HERDR_APP_HOME="$PWD"` in the checkout) stops it too,
+  before anything is copied; install into an app home outside this checkout.
 
 It also prints a note when:
 
@@ -595,16 +598,18 @@ the link rule in `mod.json` is made from it, and the viewer reads it.
 - **A remote save has a gap of under a second.** The viewer reads the file there again just
   before writing it, so a change that lands in between is overwritten without
   `Changed on disk`.
-- **The path picker misses some paths.** A path with a space in it is found only inside
-  backticks that hold that path alone. A path with one of `,;=*` in it is found only the
-  same way, so only when it also has a space. A path longer than the terminal is wide,
-  wrapped onto two lines on screen, is still found.
+- **The path picker misses some paths.** It cuts a path at a space and at `,;=*`. Text in
+  backticks is also tried whole when a space sits inside it, not only at its ends, so
+  `My Docs/a.md` in backticks is found, but `a,b.md` in backticks, or `My Docs/a.md` outside
+  them, is not. A path longer than the terminal is wide, wrapped onto two lines on screen, is
+  still found.
 - **A new viewer tab doesn't take the keyboard until you click in it.** Right after
   `Open in New Tab`, cmd+S does nothing; click anywhere in the tab, then cmd+S saves.
 - **Web addresses go to the browser**, not the viewer. A web or mail link inside a markdown
   document is handed to macOS; a link to another markdown file opens in the viewer, and a
   link to any other local file only shows it in Finder (in a remote space, see
-  [Remote spaces](#remote-spaces)).
+  [Remote spaces](#remote-spaces)). A link that is only an anchor, such as `#install` in
+  this README's contents, does nothing.
 - **Too big to draw**: text over 1 MB and images over 20 MB get a notice instead. On this
   Mac the header's buttons still open the file in its default app or show it in Finder. An
   `svg` over 1 MB is drawn but has no source switch.

@@ -50,8 +50,9 @@ export async function findPaths(list, show) {
 // was only mentioned) drop out there, so this is larger than what the picker shows.
 export const CHECK_LIMIT = 200;
 
-// Where a word that may be a path ends outside a code span. A path with one of these in its
-// name is found only inside backticks.
+// Where a word that may be a path ends, outside a code span and inside one. A path with one of
+// these in its name is found only in a code span that still holds a space once trimmed, which
+// pathsIn also tries whole.
 const RUN = /`([^`\n]+)`|[^\s`'"()[\]{}<>|,;*=]+/g;
 
 // A path with a known-looking extension, an optional line number (a.md:12, a.md:12:3, a.md:12-20)
