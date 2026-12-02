@@ -733,8 +733,10 @@ The mod shows files, not agents, so it has no agent statuses.
   macOS, finds `herdr-app` on `PATH`, `herdr-app --version` is 0.1.17 or newer, and
   `herdr-app check` passes on the repository's mod folder. It also stops before writing when
   the app home's `mods/side-viewer` is a symlink (for example to this repository's mod, for
-  live development: remove the link to install a copy) or overlaps the repository's mod;
-  links above it (a linked app home or `mods` folder) are followed, links inside it are
+  live development: remove the link to install a copy) or overlaps the repository's mod,
+  compared as folders (device and inode) so that neither a case-only difference nor the data
+  volume's `/System/Volumes/Data/…` name hides it, and when that check itself fails
+  (`Cannot check …`); links above it (a linked app home or `mods` folder) are followed, links inside it are
   replaced, never followed. It then makes the app home's
   `mods/side-viewer/` (`$HERDR_APP_HOME`, else `~/.config/herdr-app`) hold what the
   repository's does, the `*.test.mjs` files left out: only a file whose bytes differ is
