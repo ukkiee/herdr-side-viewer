@@ -82,8 +82,10 @@ oxlint를 설치합니다.
 있습니다.
 
 1. Herdr가 켜진 채로 클론에서 `node install.mjs`를 실행합니다. Herdr 버전을 확인하고, mod에
-   `herdr-app check`를 돌리고, 바뀐 파일을 테스트는 빼고 Herdr 앱 홈에 복사합니다. 고칠
-   때마다 다시 실행하세요. 앱 홈의 `mods/side-viewer`가 심볼릭 링크이면 아무것도 바꾸지 않고
+   `herdr-app check`를 돌리고, 바뀐 파일을 테스트는 빼고 Herdr 앱 홈에 복사합니다. 앱 홈의
+   `mods/side-viewer`에서 클론의 mod에 없는 파일은 지우므로, 고치는 일은 그 폴더가 아니라 클론에서
+   하세요. 고칠 때마다 다시
+   실행하세요. 앱 홈의 `mods/side-viewer`가 심볼릭 링크이면 아무것도 바꾸지 않고
    멈춥니다. 복사본을 설치하려면 링크를 지우세요.
 2. cmd-클릭은 개인 레이아웃에서만 mod에 닿습니다. Herdr가 함께 주는 레이아웃(`main`,
    `terminals`, `win98`)은 먼저 복제해야 합니다. `herdr-app do layout.clone --name <이름>`이

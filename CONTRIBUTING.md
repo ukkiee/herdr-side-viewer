@@ -86,8 +86,10 @@ has documents to open.
 
 1. With Herdr running, run `node install.mjs` in your clone. It checks the Herdr version,
    runs `herdr-app check` on the mod and copies the files that changed into Herdr's app
-   home, leaving out the tests. Run it again after each change. It stops, changing nothing,
-   when `mods/side-viewer` in the app home is a symlink: remove the link to install a copy.
+   home, leaving out the tests. It also removes from the app home's `mods/side-viewer` any
+   file your clone's mod doesn't hold, so edit in the clone, never in that folder. Run it again after each change. It stops,
+   changing nothing, when `mods/side-viewer` in the app home is a symlink: remove the link
+   to install a copy.
 2. A cmd-click reaches the mod only in a personal layout. A layout Herdr ships (`main`,
    `terminals`, `win98`) has to be cloned first: `herdr-app do layout.clone --name <name>`
    makes `<name>-copy` and switches to it.
