@@ -493,6 +493,16 @@ test("a repository inside the installed mod stops before anything is written", (
   });
 });
 
+test("a mods path that is a file stops with a line on stderr", () => {
+  withSetup((paths) => {
+    put(`${paths.home}/mods`, "not a folder\n");
+    const r = run(paths, fakeHerdr().herdr);
+    assert.equal(r.code, 1);
+    assert.match(r.err.join("\n"), /^Cannot copy to /);
+    assert.equal(fs.readFileSync(`${paths.home}/mods`, "utf8"), "not a folder\n");
+  });
+});
+
 test("a mods folder that is a link to a folder of mods installs there and leaves the other mods", () => {
   withSetup((paths) => {
     put(`${paths.dir}/dotfiles/mods/other/main.js`, "another mod\n");
@@ -587,6 +597,18 @@ test("a file or folder whose name changes only in case is renamed, not removed",
     assert.equal(fs.readFileSync(`${paths.mod}/core/App/machine.js`, "utf8"), "export const machine = 2;\n");
     assert.equal(fs.readFileSync(`${paths.mod}/icons/X.svg`, "utf8"), "<svg/>\n");
     assert.equal(r.out[0], "1 file updated, 5 already the same.");
+  });
+});
+
+test("a repository at the mod's place under its name in other case stops before anything is written", { skip: !caseInsensitive && "needs a case-insensitive volume" }, () => {
+  withSetup((paths) => {
+    const here = `${paths.home}/mods/Side-Viewer`;
+    fs.cpSync(paths.here, here, { recursive: true });
+    const before = entries(paths.dir);
+    const r = run({ ...paths, here }, fakeHerdr().herdr);
+    assert.equal(r.code, 1);
+    assert.match(r.err.join("\n"), /are the same folder or one holds the other: nothing was copied/);
+    assert.deepEqual(entries(paths.dir), before);
   });
 });
 
