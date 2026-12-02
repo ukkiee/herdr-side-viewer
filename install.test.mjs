@@ -440,7 +440,7 @@ test("a mod folder that is a link to this repository's mod stops before anything
     const r = run(paths, fakeHerdr().herdr);
     assert.equal(r.code, 1);
     assert.deepEqual(r.out, []);
-    assert.deepEqual(r.err, [`${paths.mod} is a link to this repository's mod (${paths.source}), so Herdr already runs the mod from there: nothing was copied. To install a copy instead, remove the link (rm "${paths.mod}") and run this again.`]);
+    assert.deepEqual(r.err, [`${paths.mod} is a link to this repository's mod (${paths.source}), so Herdr already runs the mod from there: nothing was copied. To install a copy instead, remove the link ${paths.mod} and run this again.`]);
     assert.deepEqual(entries(paths.dir), before, "the repository's tests are still there");
   });
 });
@@ -454,7 +454,7 @@ test("a mod folder that is a link to another folder stops and leaves that folder
     const before = entries(paths.dir);
     const r = run(paths, fakeHerdr().herdr);
     assert.equal(r.code, 1);
-    assert.deepEqual(r.err, [`${paths.mod} is a link to ${paths.dir}/personal: nothing was copied, as installing removes what the mod does not hold. Remove the link (rm "${paths.mod}") and run this again.`]);
+    assert.deepEqual(r.err, [`${paths.mod} is a link to ${paths.dir}/personal: nothing was copied, as installing removes what the mod does not hold. Remove the link ${paths.mod} and run this again.`]);
     assert.deepEqual(entries(paths.dir), before);
   });
 });
@@ -465,7 +465,7 @@ test("a mods folder that is a link to the repository's mods stops before anythin
     const before = entries(paths.dir);
     const r = run(paths, fakeHerdr().herdr);
     assert.equal(r.code, 1);
-    assert.deepEqual(r.err, [`${paths.mod} and this repository's mod (${paths.source}) are the same folder or one holds the other: nothing was copied. Install into an app home outside the repository's mod.`]);
+    assert.deepEqual(r.err, [`${paths.mod} and this repository's mod (${paths.source}) are the same folder or one holds the other: nothing was copied. Keep them apart: use an app home outside this checkout, and keep the checkout out of ${paths.mod}.`]);
     assert.deepEqual(entries(paths.dir), before);
   });
 });
@@ -487,6 +487,54 @@ test("a repository inside the installed mod stops before anything is written", (
     fs.cpSync(paths.here, here, { recursive: true });
     const before = entries(paths.dir);
     const r = run({ ...paths, here }, fakeHerdr().herdr);
+    assert.equal(r.code, 1);
+    assert.match(r.err.join("\n"), /are the same folder or one holds the other: nothing was copied/);
+    assert.deepEqual(entries(paths.dir), before);
+  });
+});
+
+test("a mod folder that links to nothing names what it links to", () => {
+  withSetup((paths) => {
+    fs.mkdirSync(`${paths.home}/mods`);
+    fs.symlinkSync(`${paths.dir}/nowhere`, paths.mod);
+    const r = run(paths, fakeHerdr().herdr);
+    assert.equal(r.code, 1);
+    assert.ok(r.err.join("\n").includes(`is a link to ${fs.readlinkSync(paths.mod)}:`), r.err.join("\n"));
+  });
+});
+
+test("an app home whose mods links to itself stops with the check's error", () => {
+  withSetup((paths) => {
+    fs.symlinkSync(`${paths.home}/mods`, `${paths.home}/mods`);
+    const r = run(paths, fakeHerdr().herdr);
+    assert.equal(r.code, 1);
+    assert.match(r.err.join("\n"), /^Cannot check .*Nothing was copied\.$/);
+  });
+});
+
+test("a check that can't look (a disk error) stops instead of reading as no folder there", () => {
+  withSetup((paths) => {
+    const failing = { ...fs, statSync: (p, ...rest) => {
+      if (String(p).toLowerCase().endsWith("/mods/side-viewer")) throw Object.assign(new Error("i/o error"), { code: "EIO" });
+      return fs.statSync(p, ...rest);
+    } };
+    const r = run(paths, fakeHerdr().herdr, { useFs: failing });
+    assert.equal(r.code, 1);
+    assert.match(r.err.join("\n"), /^Cannot check .*i\/o error/);
+    assert.equal(fs.existsSync(paths.mod), false);
+  });
+});
+
+// The data volume's second name for the same folders, on macOS.
+const dataVolume = (p) => {
+  const other = `/System/Volumes/Data${p}`;
+  try { return fs.statSync(other).ino === fs.statSync(p).ino ? other : null; } catch { return null; }
+};
+
+test("the repository as the app home under the data volume's name stops before anything is written", { skip: !dataVolume(fs.realpathSync(tmpdir())) && "needs macOS's data volume" }, () => {
+  withSetup((paths) => {
+    const before = entries(paths.dir);
+    const r = run({ ...paths, home: dataVolume(paths.here) }, fakeHerdr().herdr);
     assert.equal(r.code, 1);
     assert.match(r.err.join("\n"), /are the same folder or one holds the other: nothing was copied/);
     assert.deepEqual(entries(paths.dir), before);

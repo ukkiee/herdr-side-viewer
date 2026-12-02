@@ -4,6 +4,8 @@
 //
 // Needs Node only: bun and the repository's node_modules are for development.
 
+import { dirname } from "node:path";
+
 export const MOD = "side-viewer";
 
 // The Herdr version that runs a mod's link handler, which a cmd-click reaches the viewer through
@@ -232,9 +234,7 @@ export function copyReport({ written, same, removed }) {
 }
 
 // realPath(fs, p) → `p` with every link in it resolved, the parts not made yet (or under a file)
-//   kept as they are.
-//   The native realpath gives each name as the volume spells it, so two paths to one folder
-//   compare equal on a case-insensitive volume too.
+//   kept as they are, so walking up from it passes the folders that really hold it.
 function realPath(fs, p) {
   const real = fs.realpathSync.native ?? fs.realpathSync;
   const rest = [];
@@ -250,30 +250,53 @@ function realPath(fs, p) {
   }
 }
 
+// folderId(fs, p) → the device and inode of the folder at `p`, links followed, or null when
+//   there is none (nothing there, a file, or a path through a file). Other errors throw: a
+//   check that can't look must not read as "no folder". bigint, as a file id can pass 2^53.
+function folderId(fs, p) {
+  try {
+    const s = fs.statSync(p, { bigint: true });
+    return s.isDirectory() ? `${s.dev}:${s.ino}` : null;
+  } catch (error) {
+    if (error.code === "ENOENT" || error.code === "ENOTDIR") return null;
+    throw error;
+  }
+}
+
+// isWithin(fs, a, b) → whether folder `a` is folder `b` or sits inside it: `a` or a folder
+//   above it, walked up as written, has b's id.
+function isWithin(fs, a, b) {
+  const id = folderId(fs, b);
+  if (id === null) return false;
+  for (let at = a; ; at = dirname(at)) {
+    if (folderId(fs, at) === id) return true;
+    if (dirname(at) === at) return false;
+  }
+}
+
 // installPlace(fs, mod, source) → { target } or { refused }: where the mod in `source` goes
 //   for `mod` (<home>/mods/side-viewer), checked before anything is written. The copy removes
 //   what the mod does not hold, so it must land in a folder of its own: `mod` itself may not
 //   be a link (a developer often links it to the repository's mod), and the folder it ends up
 //   at, links above it resolved, may not be the repository's mod, hold it or sit inside it.
-//   Both are compared by the names the volume gives them: on one that ignores case, a
-//   repository at <home>/mods/Side-Viewer is the mod folder itself.
+//   Both are compared as folders (device and inode), so no other path to the same place
+//   hides an overlap: a case-only difference (<home>/mods/Side-Viewer on a volume that
+//   ignores case) or the data volume's second name (/System/Volumes/Data/… on macOS).
+//   Throws as fs does.
 //   Links above `mod` (an app home or mods folder kept elsewhere) are followed.
 export function installPlace(fs, mod, source) {
   const cut = mod.lastIndexOf("/");
   const target = `${realPath(fs, mod.slice(0, cut))}/${mod.slice(cut + 1)}`;
-  const from = realPath(fs, source);
   if (kind(fs, target) === "link") {
-    let to = null;
-    try { to = realPath(fs, target); } catch {}
-    if (to === from) {
-      return { refused: `${mod} is a link to this repository's mod (${source}), so Herdr already runs the mod from there: nothing was copied. To install a copy instead, remove the link (rm "${mod}") and run this again.` };
+    const id = folderId(fs, target);
+    if (id !== null && id === folderId(fs, source)) {
+      return { refused: `${mod} is a link to this repository's mod (${source}), so Herdr already runs the mod from there: nothing was copied. To install a copy instead, remove the link ${mod} and run this again.` };
     }
-    return { refused: `${mod} is a link to ${to ?? fs.readlinkSync(target)}: nothing was copied, as installing removes what the mod does not hold. Remove the link (rm "${mod}") and run this again.` };
+    return { refused: `${mod} is a link to ${fs.readlinkSync(target)}: nothing was copied, as installing removes what the mod does not hold. Remove the link ${mod} and run this again.` };
   }
-  const at = realPath(fs, target);
-  const within = (a, b) => a === b || a.startsWith(`${b}/`);
-  if (within(at, from) || within(from, at)) {
-    return { refused: `${mod} and this repository's mod (${source}) are the same folder or one holds the other: nothing was copied. Install into an app home outside the repository's mod.` };
+  const at = realPath(fs, target), from = realPath(fs, source);
+  if (isWithin(fs, at, from) || isWithin(fs, from, at)) {
+    return { refused: `${mod} and this repository's mod (${source}) are the same folder or one holds the other: nothing was copied. Keep them apart: use an app home outside this checkout, and keep the checkout out of ${mod}.` };
   }
   return { target };
 }
@@ -316,7 +339,9 @@ export function install({ fs, path, herdr, platform, here, home, router, pid, lo
   // The whole folder goes over: the mod reads extensions.json and its icons from the app
   // home while it runs.
   const mod = `${home}/mods/${MOD}`, source = `${here}/mods/${MOD}`;
-  const place = installPlace(fs, mod, source);
+  let place;
+  try { place = installPlace(fs, mod, source); }
+  catch (error) { place = { refused: `Cannot check ${mod}: ${error.message}. Nothing was copied.` }; }
   if (place.refused) {
     warn(place.refused);
     return 1;
