@@ -2,7 +2,7 @@
 
 Cmd-click a file path in an agent's conversation and the file opens in the side viewer to the
 right of it, or, when its tab has none, in a **viewer popup** over the window that only reads:
-markdown rendered block by block in the manner of Warp, with code blocks as cards; code and
+markdown rendered block by block, with code blocks as cards; code and
 text in an editor with line numbers and syntax colors; images as pictures. The markdown and
 svg sources and the code can be edited and saved with cmd+S. A viewer already showing takes
 the next file, `←` goes back, the content reloads when the file changes, and the header can
