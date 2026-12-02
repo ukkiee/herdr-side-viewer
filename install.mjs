@@ -231,7 +231,8 @@ export function copyReport({ written, same, removed }) {
   return `${written.length} ${written.length === 1 ? "file" : "files"} updated, ${same} already the same${gone}.`;
 }
 
-// realPath(fs, p) → `p` with every link in it resolved, the parts not made yet kept as they are.
+// realPath(fs, p) → `p` with every link in it resolved, the parts not made yet (or under a file)
+//   kept as they are.
 //   The native realpath gives each name as the volume spells it, so two paths to one folder
 //   compare equal on a case-insensitive volume too.
 function realPath(fs, p) {
@@ -242,7 +243,7 @@ function realPath(fs, p) {
       return [real(at), ...rest].join("/");
     } catch (error) {
       const cut = at.lastIndexOf("/");
-      if (error.code !== "ENOENT" || cut <= 0) throw error;
+      if ((error.code !== "ENOENT" && error.code !== "ENOTDIR") || cut <= 0) throw error;
       rest.unshift(at.slice(cut + 1));
       at = at.slice(0, cut);
     }
@@ -254,6 +255,8 @@ function realPath(fs, p) {
 //   what the mod does not hold, so it must land in a folder of its own: `mod` itself may not
 //   be a link (a developer often links it to the repository's mod), and the folder it ends up
 //   at, links above it resolved, may not be the repository's mod, hold it or sit inside it.
+//   Both are compared by the names the volume gives them: on one that ignores case, a
+//   repository at <home>/mods/Side-Viewer is the mod folder itself.
 //   Links above `mod` (an app home or mods folder kept elsewhere) are followed.
 export function installPlace(fs, mod, source) {
   const cut = mod.lastIndexOf("/");
@@ -267,8 +270,9 @@ export function installPlace(fs, mod, source) {
     }
     return { refused: `${mod} is a link to ${to ?? fs.readlinkSync(target)}: nothing was copied, as installing removes what the mod does not hold. Remove the link (rm "${mod}") and run this again.` };
   }
+  const at = realPath(fs, target);
   const within = (a, b) => a === b || a.startsWith(`${b}/`);
-  if (within(target, from) || within(from, target)) {
+  if (within(at, from) || within(from, at)) {
     return { refused: `${mod} and this repository's mod (${source}) are the same folder or one holds the other: nothing was copied. Install into an app home outside the repository's mod.` };
   }
   return { target };
