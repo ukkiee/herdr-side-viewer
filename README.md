@@ -557,6 +557,9 @@ the link rule in `mod.json` is made from it, and the viewer reads it.
   on them does nothing.
 - **Every `.ts` file opens as code**, a `.ts` video (MPEG-2) too. The header's
   `Open in Default App` hands it to the app macOS would use.
+- **TypeScript gets JavaScript's colors** (`ts`, `tsx`, `mts`, `cts`): Herdr's editor has no
+  TypeScript syntax, so types, `interface` and `declare` stay mostly uncolored, in a `.d.ts`
+  file above all.
 - **`html` is shown as code**, never drawn as a page.
 - **Not drawn in markdown**: `mermaid` diagrams (shown as a code card), math, GitHub alert
   boxes, HTML tags, definition lists, pictures from the web (`https`), and pictures inside a

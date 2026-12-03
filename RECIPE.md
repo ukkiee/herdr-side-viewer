@@ -853,7 +853,10 @@ Platform:
 - Language names the editor knows are not documented, except `markdown` (or `md`).
   `toml`, `swift`, `kotlin`, `scss`, `xml` and `html` are guesses (`html` was only found
   in Herdr's binary, its colors not seen on screen); an unknown name draws without colors,
-  never an error. TypeScript and JSX use JavaScript's colors.
+  never an error. Herdr 0.1.18's binary holds a JavaScript syntax (`source.js`) and none
+  for TypeScript, so `ts`, `tsx`, `mts`, `cts` and JSX use JavaScript's: type syntax it
+  doesn't know (`interface`, `declare`, `name?: T`) gets few colors, a `.d.ts` file most
+  of all.
 - `EditorState.new` can't run while drawing ("cannot run during render"): every editor,
   code cards' too, is made after a read or inside an event.
 - cmd+S: with `"focusable": true`, a `track_focus` handle and `on_key_down` on the root,
