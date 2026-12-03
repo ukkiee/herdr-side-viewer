@@ -21,7 +21,7 @@
 [마크다운 보기](#마크다운-보기) · [언어](#언어) · [추가하기 전에](#추가하기-전에) · [설치](#설치) ·
 [확장자](#확장자) · [한계](#한계) · [기여](#기여) · [라이선스](#라이선스)
 
-- **마크다운**(`md`, `markdown`, `mdx`): 블록마다 그리고, 코드 블록은 카드로 그립니다. 머리줄의 `렌더링 | 원문` 전환으로 원문 보기로 바꾸면 고칠 수 있습니다.
+- **마크다운**(`md`, `markdown`, `mdx`): 블록마다 그리고, 코드 블록은 카드로 그립니다. 머리줄의 `렌더링 | 원문` 전환으로 원문 보기로 바꾸면 구문 색이 있는 원문을 고칠 수 있습니다.
 - **코드와 텍스트**: 줄 번호와 구문 색이 있는 편집기로 열리고, 고칠 수 있습니다. 여기서 `html`은
   코드입니다. 페이지가 아니라 원문을 보고 고칩니다.
 - **이미지**: pane 폭을 넘지 않게 그립니다. `svg`에도 `렌더링 | 원문` 전환이 있고, 원문을 고칠 수
@@ -472,7 +472,7 @@ Side Viewer를 처음 보면 그 레이아웃의 최상위에 mod를 더합니�
 |---|---|
 | 마크다운 | `md` `markdown` `mdx` |
 | 이미지 | `png` `jpg` `jpeg` `jpe` `gif` `webp` `svg` `svgz` |
-| 코드 | `log` `txt` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
+| 코드 | `log` `txt` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `mts` `cts` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
 
 ## 한계
 
@@ -485,6 +485,8 @@ Side Viewer를 처음 보면 그 레이아웃의 최상위에 mod를 더합니�
   `patch`도 여기 듭니다. 원격 공간에서는 이것들을 cmd-클릭해도 아무 일이 없습니다.
 - **`.ts` 파일은 모두 코드로 열립니다.** `.ts` 비디오(MPEG-2)도 그렇습니다. 머리줄의
   `기본 앱으로 열기`가 macOS가 쓰는 앱에 넘깁니다.
+- **TypeScript는 JavaScript 색으로 칠합니다**(`ts`, `tsx`, `mts`, `cts`). Herdr 편집기에 TypeScript
+  문법이 없어서 타입, `interface`, `declare`는 대부분 색이 없고, `.d.ts` 파일에서 특히 그렇습니다.
 - **`html`은 코드로 보여 주고**, 페이지로 그리지 않습니다.
 - **마크다운에서 그리지 않는 것**: `mermaid` 다이어그램(코드 카드로 보임), 수식, GitHub 알림 상자,
   HTML 태그, 정의 목록, 웹 그림(`https`), 한 줄을 혼자 차지하지 않고 문단 안에 있는 그림. 웹 그림은

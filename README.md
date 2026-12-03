@@ -25,7 +25,7 @@ pick, for the paths a cmd-click can't reach.
 
 - **Markdown** (`md`, `markdown`, `mdx`): rendered block by block, with code blocks as
   cards. The header's `Rendered | Source` switch shows
-  the source, which you can edit.
+  the source, in syntax colors, which you can edit.
 - **Code and text**: an editor with line numbers and syntax colors, and you can edit them.
   `html` is code here: you see and edit its source, not the page.
 - **Images**: drawn no wider than the pane. An `svg` also has the `Rendered | Source`
@@ -543,7 +543,7 @@ the link rule in `mod.json` is made from it, and the viewer reads it.
 |---|---|
 | Markdown | `md` `markdown` `mdx` |
 | Image | `png` `jpg` `jpeg` `jpe` `gif` `webp` `svg` `svgz` |
-| Code | `log` `txt` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
+| Code | `log` `txt` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `mts` `cts` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
 
 ## Limits
 
@@ -557,6 +557,9 @@ the link rule in `mod.json` is made from it, and the viewer reads it.
   on them does nothing.
 - **Every `.ts` file opens as code**, a `.ts` video (MPEG-2) too. The header's
   `Open in Default App` hands it to the app macOS would use.
+- **TypeScript gets JavaScript's colors** (`ts`, `tsx`, `mts`, `cts`): Herdr's editor has no
+  TypeScript syntax, so types, `interface` and `declare` stay mostly uncolored, in a `.d.ts`
+  file above all.
 - **`html` is shown as code**, never drawn as a page.
 - **Not drawn in markdown**: `mermaid` diagrams (shown as a code card), math, GitHub alert
   boxes, HTML tags, definition lists, pictures from the web (`https`), and pictures inside a

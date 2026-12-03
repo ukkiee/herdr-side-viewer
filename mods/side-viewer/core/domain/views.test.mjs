@@ -66,7 +66,7 @@ test("html files, with the extensions macOS gives the same file type, open in th
 });
 
 test("TypeScript and JSX use JavaScript colors", () => {
-  for (const name of ["app.ts", "app.tsx", "app.jsx"]) {
+  for (const name of ["app.ts", "app.tsx", "app.mts", "app.cts", "types.d.ts", "app.jsx", "app.mjs", "app.cjs"]) {
     assert.equal(viewOf(`/work/${name}`, groups).language, "javascript", name);
   }
 });
@@ -250,6 +250,17 @@ test("code drawn under another theme gets a new editor, whose colors are fixed w
   assert.equal(refreshOf(shown, { state: "code", text: "y", language: "go", theme: "#111 #222" }), "retext");
 });
 
+test("the same markdown under another theme only gets a new source editor", () => {
+  const shown = { state: "markdown", text: "# A", theme: "#111 #222", editor: {} };
+  assert.equal(refreshOf(shown, { state: "markdown", text: "# A", theme: "#111 #222" }), "keep");
+  assert.equal(refreshOf(shown, { state: "markdown", text: "# A", theme: "#eee #ddd" }), "recolor");
+  // New text redraws the rendering too, whatever the theme.
+  assert.equal(refreshOf(shown, { state: "markdown", text: "# B", theme: "#eee #ddd" }), "replace");
+  assert.equal(refreshOf(shown, { state: "markdown", text: "# B", theme: "#111 #222" }), "replace");
+  // Without an editor there is nothing to recolor.
+  assert.equal(refreshOf({ ...shown, editor: undefined }, { state: "markdown", text: "# A", theme: "#eee #ddd" }), "replace");
+});
+
 test("changed code in the same language keeps its editor and only gets the new text", () => {
   assert.equal(refreshOf({ state: "code", text: "x", language: "go", editor: {} }, { state: "code", text: "y", language: "go" }), "retext");
   assert.equal(refreshOf({ state: "code", text: "x", language: "go" }, { state: "code", text: "y", language: "go" }), "replace");
@@ -267,8 +278,8 @@ test("typing goes into the markdown source and the code view, nowhere else", () 
   }
 });
 
-test("the markdown source's editor wraps long lines, the code view's does not", () => {
-  assert.deepEqual(editorOf("markdown"), { soft_wrap: true });
+test("the markdown source's editor wraps long lines in markdown's colors, the code view's does not wrap", () => {
+  assert.deepEqual(editorOf("markdown"), { soft_wrap: true, language: "markdown" });
   assert.deepEqual(editorOf("code"), { soft_wrap: false });
   assert.equal(editorOf("image"), null);
   assert.equal(editorOf("missing"), null);

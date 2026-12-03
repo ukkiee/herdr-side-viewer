@@ -30,6 +30,7 @@ const KNOWN = [
   ["SQL", "sql"],
   ["XML", "xml"],
   ["HTML", "html", "htm", "xhtml"],
+  ["Markdown", "md", "markdown"],
 ];
 
 const BY_NAME = new Map();
