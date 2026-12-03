@@ -473,13 +473,24 @@ export default class SideViewer extends View {
     // after a change of theme.
     this.prepareCards(file, content ?? this.content, cx);
     const shown = this.content;
-    // Unchanged code is compared all the same, so its colors follow a change of theme.
-    const next = content ?? (shown.state === "code" ? { state: "code", text: shown.text, language: shown.language } : null);
+    // Unchanged code and markdown are compared all the same, so their editors' colors follow
+    // a change of theme.
+    const next = content ?? (shown.state === "code" || shown.state === "markdown"
+      ? { state: shown.state, text: shown.text, language: shown.language }
+      : null);
     if (!next) return;
     const syntax = this.syntax();
-    if (next.state === "code" || next.state === "svg") next.theme = Object.values(syntax).join(" ");
+    if (editorOf(next.state)) next.theme = Object.values(syntax).join(" ");
     const step = refreshOf(shown, next);
     if (step === "keep") return;
+    if (step === "recolor") {
+      const old = shown.editor;
+      shown.theme = next.theme;
+      shown.editor = this.makeEditor(shown, syntax, editorOf(shown.state));
+      old.release();
+      this.redraw(cx);
+      return;
+    }
     if (step === "retext") {
       shown.text = next.text;
       if (next.state === "svg") Object.assign(shown, { path: next.path, size: next.size });

@@ -87,7 +87,9 @@ Top to bottom:
     comment `dim`, function `ansi4`, type `ansi3`, number and boolean `ansi1`, constant
     `ansi6`, operator and punctuation `muted`. An extension with no known language draws
     without colors. The markdown source and the svg source are the same editor with soft
-    wrap on: the markdown source without colors, the svg source with `xml`'s.
+    wrap on: the markdown source with `markdown`'s colors (headings, bold and list markers
+    in `ansi5` and bold, inline code `ansi2`, quotes `dim`, link URLs `ansi4`), the svg
+    source with `xml`'s.
   - **Image view**: the image at its own size, centered, with 20px around it, shrunk to the
     pane's width when it is wider; it scrolls vertically when taller than the pane. An image
     whose size can't be read fills the width as a square. An svg with unsaved edits is drawn
@@ -361,7 +363,9 @@ The mod shows files, not agents, so it has no agent statuses.
   and the status says `외부에서 바뀌었어요`.
 - **Theme.** The code view's colors are fixed when its editor is made, so each check also
   compares them with the theme: after a theme change the open code is redrawn with the new
-  colors within 15 seconds. Code block cards take the new colors at the same check.
+  colors within 15 seconds. Code block cards take the new colors at the same check, and so
+  does the markdown source: only its editor is made again, so the rendering and its
+  pictures stay.
 - **Language.** Each viewer, when it starts, runs `defaults read -g AppleLanguages`
   (timeout 5 s). `i18n.js` takes the list's first tag: `ko` when it is `ko` alone or `ko`
   followed by `-`, `_`, `.` or `@` (`ko-KR`, `ko_KR.UTF-8`, any case), `en` for anything
@@ -846,10 +850,10 @@ Platform:
   sees the English `No file to open.` It does not finish async work either, so what a save failure really says was never seen
   through it. Another screen can only be checked with a temporary copy whose first scene is
   changed; nothing after a read or a click is covered by check.
-- Language names the editor knows are not documented. `toml`, `swift`, `kotlin`, `scss`,
-  `xml` and `html` are guesses (`html` was only found in Herdr's binary, its colors not seen
-  on screen); an unknown name draws without colors, never an error. TypeScript and JSX use
-  JavaScript's colors.
+- Language names the editor knows are not documented, except `markdown` (or `md`).
+  `toml`, `swift`, `kotlin`, `scss`, `xml` and `html` are guesses (`html` was only found
+  in Herdr's binary, its colors not seen on screen); an unknown name draws without colors,
+  never an error. TypeScript and JSX use JavaScript's colors.
 - `EditorState.new` can't run while drawing ("cannot run during render"): every editor,
   code cards' too, is made after a read or inside an event.
 - cmd+S: with `"focusable": true`, a `track_focus` handle and `on_key_down` on the root,
@@ -1147,7 +1151,8 @@ notices a change. Have the agent's conversation print the absolute paths of all 
 each followed by a space or the end of the line. Keep a terminal open for the shell steps.
 
 15. Open `~/side-viewer-check/markdown-sample.md`, click `원문`. The source has line numbers
-    and the long paragraph on line 3 wraps to the pane. Type a word: `편집됨` and `저장`
+    and the long paragraph on line 3 wraps to the pane. Headings, bold text and list markers
+    are colored and bold, inline code and quotes have their own colors. Type a word: `편집됨` and `저장`
     appear. Delete the word again: both go.
 16. Type a word and press cmd+S: both go, and
     `grep <word> ~/side-viewer-check/markdown-sample.md` finds it. Type another and click
@@ -1229,7 +1234,8 @@ each followed by a space or the end of the line. Keep a terminal open for the sh
     spot reads `그림을 읽지 못했어요: ../../preview.png`.
 31. Open `docs/samples/code-sample.md`. Labels: `Shell` for `sh`, `bash`
     and the block without a language, `JavaScript`, `TypeScript`, `Python`, `Rust`, `JSON`,
-    and `Code` for `diff`. Syntax colors show. Click a copy button: it becomes a check mark
+    `Markdown`, and `Code` for `diff`. Syntax colors show, the `Markdown` card's heading
+    included. Click a copy button: it becomes a check mark
     for a moment, and `pbpaste` gives the whole block. The `긴 줄` command wraps inside its
     card; the one-line `git status --short` card has no scrollbar; the wheel over any card
     scrolls the document. Click into a card and drag: no cursor, nothing selected, typing

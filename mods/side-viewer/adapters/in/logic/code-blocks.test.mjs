@@ -34,6 +34,8 @@ test("known languages get their name and the code view's colors", () => {
     ["yaml", "YAML", "yaml"],
     ["cpp", "C++", "cpp"],
     ["sql", "SQL", "sql"],
+    ["md", "Markdown", "markdown"],
+    ["markdown", "Markdown", "markdown"],
   ];
   for (const [lang, label, language] of cases) {
     assert.deepEqual(codeLanguageOf(lang), { label, language, shell: false }, lang);

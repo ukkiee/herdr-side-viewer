@@ -51,6 +51,12 @@ fn main() {
 { "place": "none", "title": "Side Viewer", "focusable": true }
 ```
 
+```md
+## 마크다운 블록
+
+- **굵게**, `인라인 코드`, [링크](https://herdr.dev)
+```
+
 ```diff
 - const width = 860;
 + const width = 680;

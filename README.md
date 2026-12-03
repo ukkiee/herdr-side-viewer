@@ -25,7 +25,7 @@ pick, for the paths a cmd-click can't reach.
 
 - **Markdown** (`md`, `markdown`, `mdx`): rendered block by block, with code blocks as
   cards. The header's `Rendered | Source` switch shows
-  the source, which you can edit.
+  the source, in syntax colors, which you can edit.
 - **Code and text**: an editor with line numbers and syntax colors, and you can edit them.
   `html` is code here: you see and edit its source, not the page.
 - **Images**: drawn no wider than the pane. An `svg` also has the `Rendered | Source`

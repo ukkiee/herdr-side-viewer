@@ -6,7 +6,8 @@ export const IMAGE_LIMIT = 20 * 1024 * 1024;
 
 // Extension to the code editor's language name. The editor draws a name it does not know
 // as plain text, so a wrong guess here costs colors, never an error. TypeScript and JSX
-// borrow JavaScript's colors because the editor has none of their own.
+// borrow JavaScript's colors because the editor has none of their own. md and markdown only
+// color code blocks fenced as markdown (code-blocks.js): a markdown file gets the markdown view.
 const LANGUAGES = {
   js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "javascript",
   jscript: "javascript", javascript: "javascript", ts: "javascript", tsx: "javascript",
@@ -17,6 +18,7 @@ const LANGUAGES = {
   c: "c", h: "c", cpp: "cpp", cp: "cpp", "c++": "cpp", cc: "cpp", cxx: "cpp",
   sh: "bash", zsh: "bash", sql: "sql", xml: "xml",
   html: "html", htm: "html", shtml: "html", shtm: "html",
+  md: "markdown", markdown: "markdown",
 };
 
 // A file's extension in lower case, or "" without one.
@@ -70,7 +72,7 @@ export function editable(state, raw) {
 // The editor state options a content state gets once its text is read, or null for one
 // drawn without an editor. Sources wrap long lines to the pane; code does not.
 export function editorOf(state) {
-  if (state === "markdown") return { soft_wrap: true };
+  if (state === "markdown") return { soft_wrap: true, language: "markdown" };
   if (state === "svg") return { soft_wrap: true, language: "xml" };
   if (state === "code") return { soft_wrap: false };
   return null;
@@ -171,8 +173,10 @@ export function sameProbe(last, file, probe) {
 // "keep": nothing changed, so nothing is redrawn and the scroll position stays.
 // "retext": the code or the svg changed; its editor takes the new text and keeps its place
 // (an svg also takes its new copy).
-// "replace": anything else. That includes code under another theme (`theme` is a mark of
-// the syntax colors): an editor's colors are fixed when it is made.
+// "recolor": the same markdown under another theme (`theme` is a mark of the syntax colors);
+// only its source's editor is made again, as an editor's colors are fixed when it is made.
+// The rendering and its pictures stay.
+// "replace": anything else. That includes code under another theme: its editor is the view.
 export function refreshOf(shown, next) {
   if (shown.state !== next.state) return "replace";
   const look = shown.language === next.language && shown.theme === next.theme;
@@ -180,5 +184,6 @@ export function refreshOf(shown, next) {
     && shown.size?.width === next.size?.width && shown.size?.height === next.size?.height;
   if (same) return "keep";
   if ((next.state === "code" || next.state === "svg") && shown.editor && look) return "retext";
+  if (next.state === "markdown" && shown.editor && shown.text === next.text) return "recolor";
   return "replace";
 }
