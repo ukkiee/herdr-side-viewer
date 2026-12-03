@@ -543,7 +543,7 @@ the link rule in `mod.json` is made from it, and the viewer reads it.
 |---|---|
 | Markdown | `md` `markdown` `mdx` |
 | Image | `png` `jpg` `jpeg` `jpe` `gif` `webp` `svg` `svgz` |
-| Code | `log` `txt` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
+| Code | `log` `txt` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `mts` `cts` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
 
 ## Limits
 

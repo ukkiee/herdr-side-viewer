@@ -11,6 +11,7 @@ export const IMAGE_LIMIT = 20 * 1024 * 1024;
 const LANGUAGES = {
   js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "javascript",
   jscript: "javascript", javascript: "javascript", ts: "javascript", tsx: "javascript",
+  mts: "javascript", cts: "javascript",
   json: "json", jsonc: "json", yaml: "yaml", yml: "yaml", toml: "toml",
   css: "css", scss: "scss",
   py: "python", go: "go", rs: "rust", rb: "ruby", rbw: "ruby",

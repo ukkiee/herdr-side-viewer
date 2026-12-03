@@ -472,7 +472,7 @@ Side Viewer를 처음 보면 그 레이아웃의 최상위에 mod를 더합니�
 |---|---|
 | 마크다운 | `md` `markdown` `mdx` |
 | 이미지 | `png` `jpg` `jpeg` `jpe` `gif` `webp` `svg` `svgz` |
-| 코드 | `log` `txt` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
+| 코드 | `log` `txt` `json` `jsonc` `yaml` `yml` `toml` `js` `mjs` `jscript` `javascript` `cjs` `jsx` `ts` `tsx` `mts` `cts` `css` `scss` `py` `go` `rs` `rb` `rbw` `java` `jav` `kt` `swift` `c` `h` `cpp` `cp` `c++` `cc` `cxx` `sh` `zsh` `sql` `xml` `csv` `html` `htm` `shtml` `shtm` |
 
 ## 한계
 

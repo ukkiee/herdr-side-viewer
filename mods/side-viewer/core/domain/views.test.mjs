@@ -66,7 +66,7 @@ test("html files, with the extensions macOS gives the same file type, open in th
 });
 
 test("TypeScript and JSX use JavaScript colors", () => {
-  for (const name of ["app.ts", "app.tsx", "app.jsx"]) {
+  for (const name of ["app.ts", "app.tsx", "app.mts", "app.cts", "types.d.ts", "app.jsx", "app.mjs", "app.cjs"]) {
     assert.equal(viewOf(`/work/${name}`, groups).language, "javascript", name);
   }
 });
